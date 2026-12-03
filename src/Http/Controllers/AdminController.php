@@ -106,7 +106,7 @@ class AdminController extends Controller
         return redirect($this->return_path ?? $this->getReturnPath('create', $model->id));
     }
 
-    public function show(int $id)
+    public function show(int|string $id)
     {
         $model = ($this->config->CLASS)::findOrFail($id);
         $model->load($this->config->getShowLoadList());
@@ -121,7 +121,7 @@ class AdminController extends Controller
             ->with('config', $this->config);
     }
 
-    public function edit(int $id)
+    public function edit(int|string $id)
     {
         $this->setReturnPathSessionVariable($id);
         $model = ($this->config->CLASS)::findOrFail($id);
@@ -132,7 +132,7 @@ class AdminController extends Controller
             ->with('config', $this->config);
     }
 
-    public function update(Request $request, int $id)
+    public function update(Request $request, int|string $id)
     {
         // A - Validate the request data
         $request = $this->getValidatedRequestObject();
@@ -185,7 +185,7 @@ class AdminController extends Controller
         return redirect($this->return_path ?? $this->getReturnPath('edit', $id));
     }
 
-    public function destroy(int $id)
+    public function destroy(int|string $id)
     {
         $model = ($this->config->CLASS)::findOrFail($id);
 
@@ -194,7 +194,7 @@ class AdminController extends Controller
         $model->delete();
 
         $previous = Str::of(url()->previous());
-        $return = (is_numeric( (string) $previous->afterLast('/'))) ? $previous->beforeLast('/') : $previous;
+        $return = ((string) $previous->afterLast('/') === (string) $id) ? $previous->beforeLast('/') : $previous;
 
         return redirect($this->return_path ?? $return);
     }
