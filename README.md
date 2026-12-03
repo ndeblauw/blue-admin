@@ -63,6 +63,12 @@ protected $except = [
 ];
 ```
 
+The data endpoint behind the index tables (`blueadmin/api/v1/{model}`) uses the `route_middleware` config key, which defaults to `['web', 'auth']`. Add your own admin check after publishing the config:
+
+```php
+'route_middleware' => ['web', 'auth', 'is.admin'],
+```
+
 ### Testing
 
 ```bash
