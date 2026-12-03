@@ -1,0 +1,18 @@
+<?php
+
+namespace Ndeblauw\BlueAdmin\Tests;
+
+use Livewire\LivewireServiceProvider;
+use Ndeblauw\BlueAdmin\BlueAdminServiceProvider;
+use Orchestra\Testbench\TestCase as Orchestra;
+
+abstract class TestCase extends Orchestra
+{
+    protected function getPackageProviders($app)
+    {
+        return [
+            LivewireServiceProvider::class,
+            BlueAdminServiceProvider::class,
+        ];
+    }
+}

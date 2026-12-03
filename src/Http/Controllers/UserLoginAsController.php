@@ -2,7 +2,7 @@
 
 namespace Ndeblauw\BlueAdmin\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use Illuminate\Routing\Controller;
 use App\Models\User;
 
 class UserLoginAsController extends Controller
