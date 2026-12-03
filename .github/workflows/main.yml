@@ -7,6 +7,7 @@ jobs:
         strategy:
             fail-fast: true
             matrix:
+                php: [8.4,8.5]
                 laravel: [13.*, 12.*]
                 stability: [prefer-lowest, prefer-stable]
                 include:
@@ -17,7 +18,7 @@ jobs:
 
         runs-on: ubuntu-latest
 
-        name: P8.4 - L${{ matrix.laravel }} - ${{ matrix.stability }} - ubuntu-latest
+        name: P${{ matrix.php }} - L${{ matrix.laravel }} - ${{ matrix.stability }} - ubuntu-latest
 
         steps:
             - name: Checkout code
@@ -31,7 +32,7 @@ jobs:
             - name: Setup PHP
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: 8.4
+                  php-version: ${{ matrix.php }}
                   extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, imagick, fileinfo
                   coverage: none
 
