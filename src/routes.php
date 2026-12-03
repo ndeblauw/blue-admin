@@ -13,7 +13,9 @@ Route::middleware('web')->group( function() {
     // Tinymce image upload
     Route::post('blueadmin/tinymce/upload', Ndeblauw\BlueAdmin\Http\Controllers\TinymceImageUploadController::class)->name('tinymce.upload');
 
-    // Login-as routes are protected by authentication and an application/admin authorization middleware.
+    // Login-as needs a middleware that checks the signed-in user may impersonate. The
+    // middleware of the data routes is not used as a fallback: being allowed to read
+    // admin data does not mean being allowed to log in as someone else.
     $loginAsMiddleware = config('blue-admin.login_as_route_middleware');
     if (is_string($loginAsMiddleware)) {
         $loginAsMiddleware = [$loginAsMiddleware];
@@ -25,23 +27,17 @@ Route::middleware('web')->group( function() {
                 break;
             }
         }
-
-        if (!$loginAsMiddleware) {
-            $routeMiddleware = config('blue-admin.route_middleware', ['web', 'auth']);
-            $routeMiddleware = is_string($routeMiddleware) ? [$routeMiddleware] : (array) $routeMiddleware;
-            $authorizationMiddleware = array_values(array_diff($routeMiddleware, ['web', 'auth']));
-            if ($authorizationMiddleware) {
-                $loginAsMiddleware = $authorizationMiddleware;
-            }
-        }
     }
 
     $loginAsEnabled = !app()->isProduction() || config('blue-admin.login_as_enabled_in_production', false);
     if ($loginAsEnabled && $loginAsMiddleware) {
         Route::middleware(array_merge(['web', 'auth'], $loginAsMiddleware))->group(function () {
             Route::get('users/{id}/login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'loginAs'])->name('loginas');
-            Route::get('stop-login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'stopLoginAs'])->name('stoploginas');
         });
+
+        // The user being impersonated usually does not pass the login-as middleware.
+        // Stopping only acts on the session key that login-as set, so a login is enough.
+        Route::get('stop-login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'stopLoginAs'])->middleware('auth')->name('stoploginas');
     }
 
     Route::get('admin/logout', [\App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('admin.logout');
