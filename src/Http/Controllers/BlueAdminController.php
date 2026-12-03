@@ -3,7 +3,7 @@
 namespace Ndeblauw\BlueAdmin\Http\Controllers;
 
 use Ndeblauw\BlueAdmin\Models\Filepond;
-use App\Http\Controllers\Controller;
+use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
 // to check below
 use Illuminate\Support\Facades\Response;
