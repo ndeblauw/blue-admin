@@ -7,25 +7,30 @@ use App\Models\User;
 
 class UserLoginAsController extends Controller
 {
-    public function loginAs($user)
+    public function loginAs($id)
     {
-        $current_user_id = auth()->id();
-        $user = User::findOrFail($user);
+        abort_if(session()->has('loginas'), 403, 'You are already impersonating a user.');
+
+        $currentUserId = auth()->id();
+        $user = User::findOrFail($id);
+        abort_if((string) $user->getKey() === (string) $currentUserId, 403, 'You cannot impersonate your own account.');
 
         auth()->login($user);
-        session()->put('loginas', $current_user_id);
+        session()->put('loginas', $currentUserId);
+        session()->regenerate();
 
         return redirect()->back();
     }
 
     public function stopLoginAs()
     {
-        $id = session()->get('loginas');
+        $id = session()->pull('loginas');
+        abort_unless($id, 404);
+
         $user = User::findOrFail($id);
-
         auth()->login($user);
-        session()->forget('loginas');
+        session()->regenerate();
 
-        return redirect()->route('admin.users.index'); // TODO - add back route in session as well!
+        return redirect()->route('admin.users.index');
     }
 }

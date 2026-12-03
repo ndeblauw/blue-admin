@@ -59,7 +59,7 @@
         <i class="fa fa-exclamation-triangle text-lime-400"></i>&nbsp;
         You are impersonating another user (<span class="font-bold">{{auth()->user()->name}}</span>).
         Don't forget to log out when ready!&nbsp;&nbsp;
-        <a class="rounded bg-lime-400 p-1 text-white" href="{{route('stoploginas', 1)}}"><i class="fas fa-sign-in-alt"></i>&nbsp;Back to Admin</a>
+        <a class="rounded bg-lime-400 p-1 text-white" href="{{route('stoploginas')}}"><i class="fas fa-sign-in-alt"></i>&nbsp;Back to Admin</a>
     </div>
 @endif
 <div>

@@ -51,7 +51,6 @@
                 <flux:menu.item href="{{route('stoploginas')}}" icon="shield-exclamation" class="!text-pink-500">Stop login as</flux:menu.item>
                 <flux:menu.separator />
             @endif
-
             <flux:menu.item href="{{route('admin.logout')}}" icon="arrow-right-start-on-rectangle">Logout</flux:menu.item>
         </flux:menu>
     </flux:dropdown>

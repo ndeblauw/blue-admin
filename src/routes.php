@@ -13,9 +13,36 @@ Route::middleware('web')->group( function() {
     // Tinymce image upload
     Route::post('blueadmin/tinymce/upload', Ndeblauw\BlueAdmin\Http\Controllers\TinymceImageUploadController::class)->name('tinymce.upload');
 
-    // Login as routes
-    Route::get('admin/login-as/stop', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'stopLoginAs'])->name('stoploginas');
-    Route::get('admin/login-as/{user}', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'loginAs'])/*->middleware('isadmin')*/->name('loginas');
+    // Login-as routes are protected by authentication and an application/admin authorization middleware.
+    $loginAsMiddleware = config('blue-admin.login_as_route_middleware');
+    if (is_string($loginAsMiddleware)) {
+        $loginAsMiddleware = [$loginAsMiddleware];
+    } elseif (!is_array($loginAsMiddleware)) {
+        $loginAsMiddleware = null;
+        foreach (['isAdmin', 'is_admin', 'can_login_as'] as $candidate) {
+            if (array_key_exists($candidate, app('router')->getMiddleware())) {
+                $loginAsMiddleware = [$candidate];
+                break;
+            }
+        }
+
+        if (!$loginAsMiddleware) {
+            $routeMiddleware = config('blue-admin.route_middleware', ['web', 'auth']);
+            $routeMiddleware = is_string($routeMiddleware) ? [$routeMiddleware] : (array) $routeMiddleware;
+            $authorizationMiddleware = array_values(array_diff($routeMiddleware, ['web', 'auth']));
+            if ($authorizationMiddleware) {
+                $loginAsMiddleware = $authorizationMiddleware;
+            }
+        }
+    }
+
+    $loginAsEnabled = !app()->isProduction() || config('blue-admin.login_as_enabled_in_production', false);
+    if ($loginAsEnabled && $loginAsMiddleware) {
+        Route::middleware(array_merge(['web', 'auth'], $loginAsMiddleware))->group(function () {
+            Route::get('users/{id}/login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'loginAs'])->name('loginas');
+            Route::get('stop-login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'stopLoginAs'])->name('stoploginas');
+        });
+    }
 
     Route::get('admin/logout', [\App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('admin.logout');
 
