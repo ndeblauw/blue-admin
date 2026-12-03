@@ -4,6 +4,10 @@
         <div>Details for {{$model->title ?? $model->name}}</div>
 
         <div class="flex gap-x-4">
+            @if(auth()->user()->isAdmin() && get_class($model) === \App\Models\User::class)
+                <flux:button href="{{route('loginas', ['id' => $model->getKey()])}}" icon="shield-exclamation" variant="filled" size="sm" class="!text-pink-500 hover:!bg-pink-50">Impersonate</flux:button>
+            @endif
+
             @if( View::exists('admin.'.$config->modelsname().'._form'))
                 <flux:button href="{{$config->getEditUrl($model->getKey())}}" icon="pencil" variant="filled" size="sm">Edit</flux:button>
             @endif

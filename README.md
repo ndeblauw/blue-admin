@@ -71,33 +71,24 @@ The data endpoint behind the index tables (`blueadmin/api/v1/{model}`) uses the 
 
 ### Impersonating users
 
-Blue-admin does not register login-as routes. Applications that need this feature must implement and protect it themselves in their own routes file. For example:
+Blue-admin provides protected login-as routes when an admin authorization middleware is available:
+
+- `GET /users/{id}/login-as`
+- `GET /stop-login-as`
+
+By default, the package looks for `isAdmin`, `is_admin`, or `can_login_as` middleware aliases and fails closed if none are available. The middleware must verify the signed-in user may impersonate. You can override it in the published config:
 
 ```php
-Route::middleware(['web', 'auth'])
-    ->get('/admin/login-as/stop', function () {
-        $originalUserId = session()->pull('loginas');
-        abort_unless($originalUserId, 404);
-
-        auth()->login(\App\Models\User::findOrFail($originalUserId));
-
-        return redirect()->route('admin.users.index');
-    })->name('stoploginas');
-
-Route::middleware(['web', 'auth', 'is.admin'])
-    ->get('/admin/login-as/{user}', function (\App\Models\User $user) {
-        abort_if(app()->isProduction(), 404);
-
-        Gate::authorize('impersonate', $user);
-
-        session()->put('loginas', auth()->id());
-        auth()->login($user);
-
-        return redirect()->route('admin.users.index');
-    })->name('loginas');
+'login_as_route_middleware' => ['web', 'auth', 'can_login_as'],
 ```
 
-Use a named middleware that verifies the signed-in user is an administrator, and add an authorization rule such as `Gate::define('impersonate', ...)` to restrict which users may be impersonated. Keep impersonation disabled in production unless this is an explicitly supported requirement, and prefer route model binding plus server-side authorization over checking only a user ID.
+The stop route uses the same authorization middleware. Login-as is disabled in production by default:
+
+```php
+'login_as_enabled_in_production' => false,
+```
+
+Set it to `true` only in environments where explicit, audited administrative impersonation is required.
 
 ### Testing
 

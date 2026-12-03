@@ -20,6 +20,11 @@ return [
 
     // Middleware for the package routes that serve admin data, e.g. ['web', 'auth', 'is.admin']
     'route_middleware' => ['web', 'auth'],
+    // Optional middleware override for login-as routes. Defaults to first available
+    // alias among isAdmin, is_admin, and can_login_as.
+    'login_as_route_middleware' => null,
+    // Login-as is disabled in production unless explicitly enabled.
+    'login_as_enabled_in_production' => false,
 
     'filepond_temporary_files_disk' => 'local',
     'filepond_temporary_files_path' => 'filepond',

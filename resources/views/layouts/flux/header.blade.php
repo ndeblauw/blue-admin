@@ -36,8 +36,9 @@
 
     <flux:dropdown position="top" align="start" >
 
-            <flux:navbar.item icon-trailing="chevron-down">
+            <flux:navbar.item icon-trailing="chevron-down" @class(["!bg-pink-50 !border-pink-500 border" => session()->has('loginas')]) >
                 <span class="flex items-center gap-x-2">
+                    @if(session()->has('loginas')) <flux:icon name="shield-exclamation" variant="mini" class="text-pink-500"/> @endif
                     @if(session()->get('no_antenna_scope', false)) <flux:icon name="globe-alt" variant="mini" /> @endif
                     {{auth()->user()->name}}
                 </span>
@@ -46,6 +47,10 @@
         <flux:menu>
             @includeIf('admin._parts.usermenu')
 
+            @if(session()->has('loginas'))
+                <flux:menu.item href="{{route('stoploginas')}}" icon="shield-exclamation" class="!text-pink-500">Stop login as</flux:menu.item>
+                <flux:menu.separator />
+            @endif
             <flux:menu.item href="{{route('admin.logout')}}" icon="arrow-right-start-on-rectangle">Logout</flux:menu.item>
         </flux:menu>
     </flux:dropdown>

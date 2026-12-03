@@ -13,6 +13,26 @@ Route::middleware('web')->group( function() {
     // Tinymce image upload
     Route::post('blueadmin/tinymce/upload', Ndeblauw\BlueAdmin\Http\Controllers\TinymceImageUploadController::class)->name('tinymce.upload');
 
+    // Login-as routes are protected by authentication and an application/admin authorization middleware.
+    $loginAsMiddleware = config('blue-admin.login_as_route_middleware');
+    if (!is_array($loginAsMiddleware)) {
+        $loginAsMiddleware = null;
+        foreach (['isAdmin', 'is_admin', 'can_login_as'] as $candidate) {
+            if (array_key_exists($candidate, app('router')->getMiddleware())) {
+                $loginAsMiddleware = [$candidate];
+                break;
+            }
+        }
+    }
+
+    $loginAsEnabled = !app()->isProduction() || config('blue-admin.login_as_enabled_in_production', false);
+    if ($loginAsEnabled && $loginAsMiddleware) {
+        Route::middleware(array_merge(['web', 'auth'], $loginAsMiddleware))->group(function () {
+            Route::get('users/{id}/login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'loginAs'])->name('loginas');
+            Route::get('stop-login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'stopLoginAs'])->name('stoploginas');
+        });
+    }
+
     Route::get('admin/logout', [\App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('admin.logout');
 
     // Auxiliary routes for blueadmin functionality
