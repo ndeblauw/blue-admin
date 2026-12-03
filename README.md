@@ -82,7 +82,9 @@ By default, the package looks for `isAdmin`, `is_admin`, or `can_login_as` middl
 'login_as_route_middleware' => ['web', 'auth', 'can_login_as'],
 ```
 
-The stop route uses the same authorization middleware. Login-as is disabled in production by default:
+The middleware value may also be a single string. The stop route uses the same authorization middleware. If neither this setting nor a known middleware alias is present, the package also looks for an authorization middleware in `route_middleware`; routes remain disabled if no authorization middleware can be identified.
+
+Login-as is disabled in production by default:
 
 ```php
 'login_as_enabled_in_production' => false,

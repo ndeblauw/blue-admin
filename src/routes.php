@@ -15,12 +15,23 @@ Route::middleware('web')->group( function() {
 
     // Login-as routes are protected by authentication and an application/admin authorization middleware.
     $loginAsMiddleware = config('blue-admin.login_as_route_middleware');
-    if (!is_array($loginAsMiddleware)) {
+    if (is_string($loginAsMiddleware)) {
+        $loginAsMiddleware = [$loginAsMiddleware];
+    } elseif (!is_array($loginAsMiddleware)) {
         $loginAsMiddleware = null;
         foreach (['isAdmin', 'is_admin', 'can_login_as'] as $candidate) {
             if (array_key_exists($candidate, app('router')->getMiddleware())) {
                 $loginAsMiddleware = [$candidate];
                 break;
+            }
+        }
+
+        if (!$loginAsMiddleware) {
+            $routeMiddleware = config('blue-admin.route_middleware', ['web', 'auth']);
+            $routeMiddleware = is_string($routeMiddleware) ? [$routeMiddleware] : (array) $routeMiddleware;
+            $authorizationMiddleware = array_values(array_diff($routeMiddleware, ['web', 'auth']));
+            if ($authorizationMiddleware) {
+                $loginAsMiddleware = $authorizationMiddleware;
             }
         }
     }
