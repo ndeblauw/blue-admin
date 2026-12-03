@@ -18,6 +18,9 @@ return [
         'family' => 'Sofia Sans',
     ],
 
+    // Middleware for the package routes that serve admin data, e.g. ['web', 'auth', 'is.admin']
+    'route_middleware' => ['web', 'auth'],
+
     'filepond_temporary_files_disk' => 'local',
     'filepond_temporary_files_path' => 'filepond',
 
