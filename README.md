@@ -69,6 +69,38 @@ The data endpoint behind the index tables (`blueadmin/api/v1/{model}`) uses the 
 'route_middleware' => ['web', 'auth', 'is.admin'],
 ```
 
+### Impersonating users
+
+Blue-admin does not register login-as routes. Applications that need this feature must implement and protect it themselves in their own routes file. For example:
+
+```php
+Route::middleware(['web', 'auth', 'is.admin'])
+    ->prefix('admin/login-as')
+    ->group(function () {
+        Route::get('/stop', function () {
+            $originalUserId = session()->pull('loginas');
+            abort_unless($originalUserId, 404);
+
+            auth()->login(\App\Models\User::findOrFail($originalUserId));
+
+            return redirect()->route('admin.users.index');
+        })->name('stoploginas');
+
+        Route::get('/{user}', function (\App\Models\User $user) {
+            abort_if(app()->isProduction(), 404);
+
+            Gate::authorize('impersonate', $user);
+
+            session()->put('loginas', auth()->id());
+            auth()->login($user);
+
+            return redirect()->route('admin.users.index');
+        })->name('loginas');
+    });
+```
+
+Use a named middleware that verifies the signed-in user is an administrator, and add an authorization rule such as `Gate::define('impersonate', ...)` to restrict which users may be impersonated. Keep impersonation disabled in production unless this is an explicitly supported requirement, and prefer route model binding plus server-side authorization over checking only a user ID.
+
 ### Testing
 
 ```bash
