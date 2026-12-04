@@ -7,12 +7,11 @@ use App\Models\User;
 
 class UserLoginAsController extends Controller
 {
-    public function loginAs($id)
+    public function loginAs(User $user)
     {
         abort_if(session()->has('loginas'), 403, 'You are already impersonating a user.');
 
         $currentUserId = auth()->id();
-        $user = User::findOrFail($id);
         abort_if((string) $user->getKey() === (string) $currentUserId, 403, 'You cannot impersonate your own account.');
 
         auth()->login($user);
