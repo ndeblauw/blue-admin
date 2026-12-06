@@ -13,7 +13,9 @@ Route::middleware('web')->group( function() {
     // Tinymce image upload
     Route::post('blueadmin/tinymce/upload', Ndeblauw\BlueAdmin\Http\Controllers\TinymceImageUploadController::class)->name('tinymce.upload');
 
-    // Starting login-as requires application/admin authorization. Stopping only requires authentication.
+    // Login-as needs a middleware that checks the signed-in user may impersonate. The
+    // middleware of the data routes is not used as a fallback: being allowed to read
+    // admin data does not mean being allowed to log in as someone else.
     $loginAsMiddleware = config('blue-admin.login_as_route_middleware');
     if (is_string($loginAsMiddleware)) {
         $loginAsMiddleware = [$loginAsMiddleware];
@@ -25,23 +27,14 @@ Route::middleware('web')->group( function() {
                 break;
             }
         }
-
-        if (!$loginAsMiddleware) {
-            $routeMiddleware = config('blue-admin.route_middleware', ['web', 'auth']);
-            $routeMiddleware = is_string($routeMiddleware) ? [$routeMiddleware] : (array) $routeMiddleware;
-            $authorizationMiddleware = array_values(array_diff($routeMiddleware, ['web', 'auth']));
-            if ($authorizationMiddleware) {
-                $loginAsMiddleware = $authorizationMiddleware;
-            }
-        }
     }
 
     $loginAsEnabled = !app()->isProduction() || config('blue-admin.login_as_enabled_in_production', false);
     if ($loginAsEnabled && $loginAsMiddleware) {
+
         Route::middleware(array_merge(['auth'], $loginAsMiddleware))->group(function () {
             Route::get('users/{user}/login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'loginAs'])->name('loginas');
         });
-
         Route::get('stop-login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'stopLoginAs'])->middleware('auth')->name('stoploginas');
     }
 
