@@ -73,7 +73,7 @@ The data endpoint behind the index tables (`blueadmin/api/v1/{model}`) uses the 
 
 Blue-admin provides protected login-as routes when an admin authorization middleware is available:
 
-- `GET /users/{id}/login-as`
+- `GET /users/{user}/login-as`
 - `GET /stop-login-as`
 
 By default, the package looks for `isAdmin`, `is_admin`, or `can_login_as` middleware aliases and fails closed if none are available. The middleware must verify the signed-in user may impersonate. You can override it in the published config:

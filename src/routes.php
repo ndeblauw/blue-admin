@@ -31,12 +31,10 @@ Route::middleware('web')->group( function() {
 
     $loginAsEnabled = !app()->isProduction() || config('blue-admin.login_as_enabled_in_production', false);
     if ($loginAsEnabled && $loginAsMiddleware) {
-        Route::middleware(array_merge(['web', 'auth'], $loginAsMiddleware))->group(function () {
-            Route::get('users/{id}/login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'loginAs'])->name('loginas');
-        });
 
-        // The user being impersonated usually does not pass the login-as middleware.
-        // Stopping only acts on the session key that login-as set, so a login is enough.
+        Route::middleware(array_merge(['auth'], $loginAsMiddleware))->group(function () {
+            Route::get('users/{user}/login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'loginAs'])->name('loginas');
+        });
         Route::get('stop-login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'stopLoginAs'])->middleware('auth')->name('stoploginas');
     }
 
