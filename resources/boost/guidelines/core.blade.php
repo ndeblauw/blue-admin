@@ -6,3 +6,4 @@
 
 - Use `ndeblauw/blue-admin` to build flexible backend admin panels for any Laravel website.
 - Always activate the `blue-admin-backend` skill when building an admin backend for a website.
+- Activate the `migrate-from-blueadmin2` skill when upgrading a project from the legacy `ndeblauw/blueadmin2` package.
