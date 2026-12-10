@@ -45,6 +45,18 @@ class AdminController extends Controller
     {
         $this->policyCheck('viewAny');
 
+        if ($this->config->getUseLivewireIndex()) {
+            $customViewPath = $this->config->pathforAdminViews();
+
+            $view = match (true) {
+                view()->exists("{$customViewPath}.index_livewire") => "{$customViewPath}.index_livewire",
+                view()->exists("{$customViewPath}.index") => "{$customViewPath}.index",
+                default => $this->getView('index_livewire'),
+            };
+
+            return view($view)->with('config', $this->config);
+        }
+
         if($this->config->getUseAjaxIndex()) {
             return view($this->getView('index_api'))
                 ->with('config', $this->config)
@@ -219,7 +231,7 @@ class AdminController extends Controller
         $class = $this->config->CLASS;
         $policy = 'app'.DIRECTORY_SEPARATOR.'Policies'.DIRECTORY_SEPARATOR.class_basename($class).'Policy.php';
 
-        if (!file_exists(base_path($policy))) {
+        if (Gate::getPolicyFor($class) === null && !file_exists(base_path($policy))) {
             Log::info('Policies enabled, but no <strong>'.$policy.'</strong> found for <strong>'.$class.'</strong>.');
 
             $permission = Str::of($this->config->CLASS)->afterLast('\\')->snake().'-'.$ability;
