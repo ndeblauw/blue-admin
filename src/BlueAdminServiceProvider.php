@@ -5,6 +5,7 @@ namespace Ndeblauw\BlueAdmin;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Ndeblauw\BlueAdmin\Livewire\IndexTable;
 use Ndeblauw\BlueAdmin\Livewire\RteEditor;
 
 class BlueAdminServiceProvider extends ServiceProvider
@@ -76,6 +77,7 @@ class BlueAdminServiceProvider extends ServiceProvider
 
         // Livewire components
         Livewire::component('rte-editor', RteEditor::class);
+        Livewire::component('ba-index-table', IndexTable::class);
 
 
 
