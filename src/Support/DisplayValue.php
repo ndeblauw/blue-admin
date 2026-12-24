@@ -4,6 +4,8 @@ namespace Ndeblauw\BlueAdmin\Support;
 
 use BackedEnum;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Model;
+use Ndeblauw\BlueAdmin\Models\BlueAdminModel;
 use Stringable;
 use UnitEnum;
 
@@ -20,5 +22,10 @@ class DisplayValue
             is_array($value), is_object($value) && ! $value instanceof Stringable => (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             default => (string) $value,
         };
+    }
+
+    public static function title(BlueAdminModel $config, Model $model): string|Htmlable
+    {
+        return self::for(data_get($model, $config->titleField()) ?? data_get($model, 'name') ?? $model->getKey());
     }
 }

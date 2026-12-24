@@ -74,6 +74,32 @@ class GenericPagesTest extends TestCase
         $this->assertSame('PUT', $html->querySelector('[data-flux-main] form input[name="_method"]')->getAttribute('value'));
     }
 
+    public function test_the_edit_page_has_the_name_of_the_record_as_title(): void
+    {
+        $html = $this->visit(route('admin.genericrecords.edit', $this->record));
+
+        $this->assertSame(['First <b>record</b>'], $this->texts($html, 'h1'));
+        $this->assertSame('Edit ID 1', $this->squish($html, '[data-record-key]'));
+        $this->assertStringContainsString('Edit First <b>record</b>', $html->title);
+    }
+
+    public function test_the_create_page_names_the_new_record(): void
+    {
+        Route::middleware('web')->get('keyed', fn () => view('BlueAdminGeneric::create', ['config' => new KeyedRecordConfig]));
+
+        $html = $this->visit('keyed');
+
+        $this->assertSame(['New NCP record'], $this->texts($html, 'h1'));
+        $this->assertStringContainsString('New NCP record', $html->title);
+    }
+
+    public function test_the_create_page_without_a_singular_name_uses_the_plural_name(): void
+    {
+        $html = $this->visit(route('admin.genericrecords.create'));
+
+        $this->assertSame(['Create Records'], $this->texts($html, 'h1'));
+    }
+
     public function test_the_show_page_lists_all_attributes(): void
     {
         $this->actingAs(new User);

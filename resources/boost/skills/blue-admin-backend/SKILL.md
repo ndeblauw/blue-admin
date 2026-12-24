@@ -244,7 +244,7 @@ Properties you can set on your `app/BlueAdmin/Xxx.php` config class:
 |----------|------|---------|-------------|
 | `$CLASS` | string | required | Fully qualified Eloquent model class, e.g., `\App\Models\Treatment::class` |
 | `$name_to_use` | string | required | Display name used in views (create/edit headers, sidebar fallback) |
-| `$singular_name` | string | null | Singular name in lower case for the "New ..." button and the record count |
+| `$singular_name` | string | null | Singular name in lower case for the "New ..." button, the title of the create form and the record count |
 | `$title_field` | string | `'title'` | The model attribute used as the record title in index/show views |
 | `$indexTableColumns` | array | `['title']` | Column names to display in the index table |
 | `$filepond` | array | `[]` | Media collection names handled via Filepond (must match media collections on the model) |

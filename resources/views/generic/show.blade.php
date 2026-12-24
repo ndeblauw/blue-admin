@@ -2,7 +2,7 @@
     $user = auth()->user();
     $isUser = $model::class === ltrim((string) config('auth.providers.users.model'), '\\');
     $canImpersonate = $isUser && Route::has('loginas') && $user && method_exists($user, 'isAdmin') && $user->isAdmin() === true;
-    $recordTitle = \Ndeblauw\BlueAdmin\Support\DisplayValue::for(data_get($model, $config->titleField()) ?? data_get($model, 'name') ?? $model->getKey());
+    $recordTitle = \Ndeblauw\BlueAdmin\Support\DisplayValue::title($config, $model);
 
     // The key is shown above the title, so it is only listed when the config class asks for it.
     if ($config->getAttributesToShow() === null) {

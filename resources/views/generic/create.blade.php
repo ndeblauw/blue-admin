@@ -1,4 +1,4 @@
-@php($title = __('Create').' '.$config->name_to_use)
+@php($title = $config->singularName() ? __('New :name', ['name' => $config->singularName()]) : __('Create').' '.$config->name_to_use)
 @php($model ??= null)
 <x-ba-admin-layout :title="$title" :showTitle="false">
     <form action="{{ $config->getStoreUrl() }}" method="POST" enctype="multipart/form-data">
