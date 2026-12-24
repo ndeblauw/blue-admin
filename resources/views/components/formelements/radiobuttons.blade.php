@@ -1,6 +1,6 @@
 <flux:field class="max-w-2xl py-3">
     @include('BlueAdminFormelements::_label')
-    <flux:radio.group :name="$name" :id="$id" :disabled="(bool) $disabled" class="{{ $inline ? 'flex flex-wrap gap-x-6' : '' }}">
+    <flux:radio.group :name="$name" :id="$id" :disabled="(bool) $disabled" class="{{ $inline ? 'flex flex-wrap items-start gap-x-6' : '' }}">
         @foreach($optionsWithCurrent() as $optionValue => $optionLabel)
             <flux:field variant="inline">
                 <flux:radio :id="$name.'-'.$optionValue" :value="$optionValue" :checked="$isSelected($optionValue)" />

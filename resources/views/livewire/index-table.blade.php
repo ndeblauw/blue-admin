@@ -66,10 +66,12 @@
                                 </flux:table.cell>
                             @endforeach
                             <flux:table.cell align="end" class="font-medium">
-                                <flux:link :href="$config->getShowUrl($model->getKey())" variant="subtle">{{ __('Details') }}</flux:link>
-                                @if ($hasForm)
-                                    <flux:link :href="$config->getEditUrl($model->getKey())" class="ms-4">{{ __('Edit') }}</flux:link>
-                                @endif
+                                <div class="flex justify-end gap-4">
+                                    <flux:link :href="$config->getShowUrl($model->getKey())" variant="subtle">{{ __('Details') }}</flux:link>
+                                    @if ($hasForm)
+                                        <flux:link :href="$config->getEditUrl($model->getKey())">{{ __('Edit') }}</flux:link>
+                                    @endif
+                                </div>
                             </flux:table.cell>
                         </flux:table.row>
                     @endif
