@@ -100,7 +100,7 @@ abstract class Component extends BaseComponent
         return $options + [$value => $value];
     }
 
-    protected function getOptionsFromSource(string $source = null)
+    protected function getOptionsFromSource(?string $source = null)
     {
         if ($source === null) {
             abort(500, 'Either options or source needs to be set to use <x-ba-radiobuttons');

@@ -15,6 +15,7 @@ use Ndeblauw\BlueAdmin\Traits\AdminControllerFilepondTrait;
 use Ndeblauw\BlueAdmin\Traits\AdminControllerFormRequestTrait;
 use Ndeblauw\BlueAdmin\Traits\AdminControllerPrefillTrait;
 use Ndeblauw\BlueAdmin\Traits\AdminControllerReturnPathTrait;
+use Ndeblauw\BlueAdmin\Traits\AdminControllerRichTextTrait;
 use Ndeblauw\BlueAdmin\Traits\AdminControllerSelectViewTrait;
 use Spatie\Permission\Models\Permission;
 
@@ -26,6 +27,7 @@ class AdminController extends Controller
     use AdminControllerFormRequestTrait;
     use AdminControllerFilepondTrait;
     use AdminControllerBelongsToManyTrait;
+    use AdminControllerRichTextTrait;
 
     const CONFIG = null;
 
@@ -75,10 +77,13 @@ class AdminController extends Controller
         // B - Preparations for dealing with  relations
         $filepond = $this->filepondPreparations($valid);
         $belongsToMany = $this->belongsToManyPreparations($valid);
+        $richText = $this->richTextPreparations($valid);
 
         // C + D1 - Create the new record and deal with relations, atomically
-        $model = DB::transaction(function () use ($valid, $belongsToMany) {
-            $model = ($this->config->CLASS)::create($valid);
+        $model = DB::transaction(function () use ($valid, $belongsToMany, $richText) {
+            $model = $richText === []
+                ? ($this->config->CLASS)::create($valid)
+                : tap($this->fillRichText(new ($this->config->CLASS), $richText)->fill($valid))->save();
 
             foreach ($belongsToMany as $key => $values) {
                 $model->$key()->sync($values);
@@ -86,6 +91,8 @@ class AdminController extends Controller
 
             return $model;
         });
+
+        $this->syncRichTextMedia($model, $richText);
 
         // D2 - Deal with relations - mediafiles
         foreach ($filepond as $key => $fileset) {
@@ -132,16 +139,17 @@ class AdminController extends Controller
         // B - Preparations for dealing with  relations
         $filepond = $this->filepondPreparations($valid);
         $belongsToMany = $this->belongsToManyPreparations($valid);
+        $richText = $this->richTextPreparations($valid);
 
         // C + D1 - Update the model & relations, serialized per record. The row lock serializes
         // concurrent updates for the same record, so a second request sees the already attached
         // pivot rows and cannot insert duplicates (e.g. violating a unique constraint on taggables).
-        $model = DB::transaction(function () use ($valid, $belongsToMany, $id) {
+        $model = DB::transaction(function () use ($valid, $belongsToMany, $richText, $id) {
             $model = ($this->config->CLASS)::query()->lockForUpdate()->findOrFail($id);
 
             $this->policyCheck('update', $model);
 
-            $model->update($valid);
+            $this->fillRichText($model, $richText)->update($valid);
 
             foreach ($belongsToMany as $key => $values) {
                 $model->$key()->sync($values);
@@ -149,6 +157,8 @@ class AdminController extends Controller
 
             return $model;
         });
+
+        $this->syncRichTextMedia($model, $richText);
 
         // D2 - Deal with relations - mediafiles
         foreach ($filepond as $key => $fileset) {

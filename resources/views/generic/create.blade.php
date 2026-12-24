@@ -11,7 +11,9 @@
             </flux:card.header>
 
             <flux:card.body>
+                @bind(new ($config->CLASS))
                 @includeFirst([$config->pathforAdminViews().'._form', 'BlueAdminGeneric::_form_not_found'], ['ba_form_create' => true])
+                @endbind
             </flux:card.body>
             @include('BlueAdminGeneric::_form_footer', ['label' => __('Create')])
         </flux:card>
