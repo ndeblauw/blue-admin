@@ -1,17 +1,25 @@
 <?php
 
 return [
-    'fontawesomekit_url' => 'https://kit.fontawesome.com/0bde3bbac3.js',
-    
-    'vite' => false,
-    'livewire_v3' => false,
-    'livewire_v4' => true,
+    'layout' => [
+        // Where the main navigation goes: 'sidebar' or 'header'
+        'navigation' => 'sidebar',
+        // Show the pages of the active group in a second bar
+        'secondary' => false,
+        // Show the content in a raised panel on a grey background
+        'inset' => false,
+    ],
+
+    // Vite entry points for the admin. They must contain Tailwind and the Flux styles
+    'assets' => ['resources/css/app.css', 'resources/js/app.js'],
+
+    // Only needed for menu icons that start with 'fa-'. Set to null to load no kit
+    'fontawesomekit_url' => 'https://kit.fontawesome.com/2d1659a0a3.js',
 
     'ckeditor' => true,
 
+    // Selects the generic views until all of them use Flux
     'flux' => false,
-    'flux-version' => 'v2',
-    'flux-layout' => false,
 
     'font' => [
         'include' => 'https://fonts.bunny.net/css?family=sofia-sans',
@@ -36,7 +44,7 @@ return [
         [
             'title' => 'Dashboard',
             'link' => 'admin/',
-            'icon' => 'fa-home',
+            'icon' => 'home',
         ],
     ],
 

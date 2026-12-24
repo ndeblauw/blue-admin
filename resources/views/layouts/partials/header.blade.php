@@ -1,11 +1,11 @@
 @use('Ndeblauw\BlueAdmin\View\Components\Adminui\Icon')
 
-<flux:header class="border-b border-zinc-200 bg-zinc-50">
+<flux:header :container="! $inset" @class(['bg-zinc-50', 'border-b border-zinc-200' => ! $inset])>
     <flux:sidebar.toggle class="me-2 lg:hidden" icon="bars-2" inset="left" />
 
     @include('BlueAdminLayouts::partials.brand')
 
-    <flux:navbar class="-mb-px ms-4 max-lg:hidden">
+    <flux:navbar class="-mb-px ms-4 max-lg:hidden" data-main-bar>
         @foreach($items as $item)
             @if($item->type === 'group')
                 <flux:dropdown>

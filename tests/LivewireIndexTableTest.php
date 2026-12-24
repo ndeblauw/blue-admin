@@ -37,6 +37,8 @@ class LivewireIndexTableTest extends TestCase
     {
         parent::setUp();
 
+        $this->withoutVite();
+
         $this->withoutMix();
 
         Schema::create('livewire_test_users', function (Blueprint $table): void {

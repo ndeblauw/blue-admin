@@ -96,8 +96,8 @@ class NavigationViewsTest extends TestCase
         foreach (['second-header', 'second-sidebar'] as $partial) {
             $html = $this->partial($partial, ['items' => $items]);
 
-            $this->assertSame(['Orders', 'Products'], $this->texts($html, 'a'));
-            $this->assertSame(['Orders'], $this->texts($html, 'a[data-current]'));
+            $this->assertSame(['Orders', 'Products'], $this->texts($html, '[data-second-bar] a'));
+            $this->assertSame(['Orders'], $this->texts($html, '[data-second-bar] a[data-current]'));
         }
     }
 
@@ -180,6 +180,6 @@ class NavigationViewsTest extends TestCase
      */
     private function partial(string $name, array $data): HTMLDocument
     {
-        return $this->html(view("BlueAdminLayouts::partials.{$name}", $data)->render());
+        return $this->html(view("BlueAdminLayouts::partials.{$name}", $data + ['inset' => false])->render());
     }
 }

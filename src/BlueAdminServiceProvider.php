@@ -15,8 +15,6 @@ class BlueAdminServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        $this->checkIfConfigSettingsAreCorrect();
-
         Blade::directive('bind', function ($bind) {
             return '<?php app(Ndeblauw\BlueAdmin\FormDataBinder::class)->bind(' .$bind.'); ?>';
         });
@@ -40,8 +38,6 @@ class BlueAdminServiceProvider extends ServiceProvider
 
         // Basic building blocks for blueadmin backend
         Blade::component('ba-admin-layout', View\Components\Adminlayout\AdminLayout::class);
-        Blade::component('ba-admin-sidebar', View\Components\Adminlayout\AdminSidebar::class);
-        Blade::component('ba-admin-topbar', View\Components\Adminlayout\AdminTopbar::class);
         Blade::component('ba-admin-breadcrumbs', View\Components\Adminlayout\AdminBreadcrumbs::class);
 
         // Basic building blocks for blueadmin UI
@@ -72,9 +68,6 @@ class BlueAdminServiceProvider extends ServiceProvider
         Blade::component('ba-divider', View\Components\Formelements\Divider::class);
         Blade::component('ba-info', View\Components\Formelements\Info::class);
 
-
-        // FluxLayout building blocks
-        Blade::component('ba-fluxadmin-header', View\Layouts\FluxAdmin\Header::class);
 
         // Livewire components
         Livewire::component('rte-editor', RteEditor::class);
@@ -126,21 +119,5 @@ class BlueAdminServiceProvider extends ServiceProvider
         $this->app->singleton('blue-admin', function () {
             return new BlueAdmin;
         });
-    }
-
-    private function checkIfConfigSettingsAreCorrect()
-    {
-        if(config('blue-admin.flux-layout', false)) {
-            if(!config('blue-admin.livewire_v3', false) && !config('blue-admin.livewire_v4', true)) {
-                abort(400, 'Livewire needs to be supported');
-            }
-            if(!config('blue-admin.vite',false)) {
-                abort(400, 'Vite needs to be supported');
-            }
-            if(!config('blue-admin.flux',false)) {
-                abort(400, 'Flux needs to be supported');
-            }
-        }
-
     }
 }

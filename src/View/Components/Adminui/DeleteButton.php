@@ -17,7 +17,7 @@ class DeleteButton extends Component
 
     public function render()
     {
-        if(config('blue-admin.flux-layout', false)) {
+        if(config('blue-admin.flux', false)) {
             return view('BlueAdminUi::flux.button-delete');
         }
 
