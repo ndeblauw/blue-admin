@@ -15,6 +15,7 @@ class AdminLayout extends Component
         public ?string $subtitle = null,
         public ?bool $showTitle = true,
         public ?bool $showSidebar = true,
+        public bool $showBreadcrumbs = true,
     ) {}
 
     public function render(): View

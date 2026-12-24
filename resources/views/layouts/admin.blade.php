@@ -14,8 +14,9 @@
         default => '',
     };
 @endphp
+{{-- The scrollbar-gutter keeps the width the same with and without a scrollbar. With an inset layout, a wide screen scrolls the main panel instead of the page. --}}
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class([$baseClasses, 'border-l-4 border-red-500' => ! app()->isProduction()])>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class([$baseClasses, $inset ? 'max-lg:[scrollbar-gutter:stable]' : '[scrollbar-gutter:stable]', 'border-l-4 border-red-500' => ! app()->isProduction()])>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -63,7 +64,7 @@
             @include('BlueAdminLayouts::partials.second-header', ['items' => $secondItems])
         @endif
 
-        <flux:main container :inset="$inset" @class(['bg-zinc-50' => $inset, 'lg:mt-0' => $inset && ($hasHeader || $secondItems), 'lg:ms-0' => $inset && ! $hasHeader])>
+        <flux:main container :inset="$inset" @class(['bg-zinc-50 lg:[scrollbar-gutter:stable]' => $inset, 'lg:mt-0' => $inset && ($hasHeader || $secondItems), 'lg:ms-0' => $inset && ! $hasHeader])>
             @if(session()->has('loginas') && auth()->check())
                 <flux:callout variant="warning" icon="exclamation-triangle" class="mb-6" inline>
                     <flux:callout.heading>You are impersonating another user ({{ auth()->user()->name }}). Don't forget to stop when you are ready!</flux:callout.heading>
@@ -81,7 +82,9 @@
                 @endif
 
                 <div class="min-w-0 flex-1">
-                    <x-ba-admin-breadcrumbs />
+                    @if($showBreadcrumbs)
+                        <x-ba-admin-breadcrumbs />
+                    @endif
 
                     @if(($showTitle && filled($title)) || isset($actions))
                         <div class="mb-6 flex flex-wrap items-center justify-between gap-4">

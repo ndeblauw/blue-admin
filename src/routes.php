@@ -42,16 +42,4 @@ Route::middleware('web')->group( function() {
     }
 
     Route::get('admin/logout', [\App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('admin.logout');
-
-    // Auxiliary routes for blueadmin functionality
-    Route::get('blueadmin/toggle-statesave/{modelname}/', [Ndeblauw\BlueAdmin\Http\Controllers\BlueAdminController::class, 'toggleStateSave'])->name('blueadmin.index.toggle-statesave');
-    Route::get('blueadmin/toggle-show-delete/{modelname}/', [Ndeblauw\BlueAdmin\Http\Controllers\BlueAdminController::class, 'toggleShowDelete'])->name('blueadmin.index.toggle-show-delete');
-    Route::get('blueadmin/toggle-open-new-window/{modelname}', [Ndeblauw\BlueAdmin\Http\Controllers\BlueAdminController::class, 'toggleOpenNewWindow'])->name('blueadmin.index.toggle-open-new-window');
-});
-
-// Routes that serve admin data need a login. Apps can add their own admin check
-// through the blue-admin.route_middleware config key.
-Route::middleware(config('blue-admin.route_middleware', ['web', 'auth']))->group(function () {
-    // Deprecated: the generic index no longer uses this endpoint. It will be removed in 3.0.
-    Route::get('blueadmin/api/v1/{modelname}', Ndeblauw\BlueAdmin\Http\Controllers\ApiIndexController::class)->name('blueadmin.api.index');
 });

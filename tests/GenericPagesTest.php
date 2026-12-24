@@ -9,6 +9,7 @@ use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 use Ndeblauw\BlueAdmin\Http\Controllers\AdminController;
 use Ndeblauw\BlueAdmin\Models\BlueAdminModel;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -80,11 +81,51 @@ class GenericPagesTest extends TestCase
         $html = $this->visit(route('admin.genericrecords.show', $this->record));
 
         $this->assertStringContainsString('First <b>record</b>', $html->querySelector('h1')->textContent);
-        $this->assertSame(['Id', 'Headline', 'Stage', 'Meta', 'Active'], $this->texts($html, 'dl dt'));
-        $this->assertSame(['1', 'First <b>record</b>', 'draft', '{"size":"a/b"}', 'Yes'], $this->texts($html, 'dl dd'));
+        $this->assertSame(['Headline', 'Stage', 'Meta', 'Active'], $this->texts($html, 'dl dt'));
+        $this->assertSame(['First <b>record</b>', 'draft', '{"size":"a/b"}', 'Yes'], $this->texts($html, 'dl dd'));
         $this->assertNotNull($html->querySelector('a[href="'.route('admin.genericrecords.edit', $this->record).'"]'));
         $this->assertNotNull($html->querySelector('dialog form[action="'.route('admin.genericrecords.destroy', $this->record).'"]'));
         $this->assertStringNotContainsString('Impersonate', $html->body->textContent);
+    }
+
+    public function test_the_show_page_has_the_key_and_dates_in_the_footer(): void
+    {
+        $this->travelTo('2026-04-20 14:07:20');
+        $this->record->forceFill(['created_at' => null, 'updated_at' => '2020-04-20 14:07:20'])->save();
+
+        $html = $this->visit(route('admin.genericrecords.show', $this->record));
+
+        $this->assertStringContainsString('#1', $html->querySelector('[data-record-key]')->textContent);
+        $this->assertNotNull($html->querySelector('[data-record-key] button[aria-label="Copy ID"]'));
+        $this->assertSame('Updated 2020-04-20 14:07:20 6 years ago', $this->squish($html, '[data-record-date="updated_at"]'));
+        $this->assertSame('Created Not recorded', $this->squish($html, '[data-record-date="created_at"]'));
+    }
+
+    public function test_a_chosen_key_stays_in_the_list_and_a_model_without_timestamps_has_no_dates(): void
+    {
+        $this->record->timestamps = false;
+
+        $html = $this->html(view('BlueAdminGeneric::show', [
+            'config' => new KeyedRecordConfig,
+            'model' => $this->record,
+            'attributesToShow' => ['id', 'headline'],
+        ])->render());
+
+        $this->assertSame(['Id', 'Headline'], $this->texts($html, 'dl dt'));
+        $this->assertNull($html->querySelector('[data-record-date]'));
+    }
+
+    public function test_the_index_page_names_its_records_and_has_no_breadcrumbs(): void
+    {
+        $url = route('admin.genericrecords.index');
+
+        $html = $this->visit($url);
+        $this->assertNull($html->querySelector('[data-flux-breadcrumbs]'));
+        $this->assertSame('Create New', $this->squish($html, 'a[href$="/genericrecords/create"]'));
+
+        $html = $this->html(view('BlueAdminGeneric::index', ['config' => new KeyedRecordConfig])->render());
+        $this->assertSame('New NCP record', $this->squish($html, 'a[href$="/genericrecords/create"]'));
+        $this->assertNotNull($this->visit(route('admin.genericrecords.show', $this->record))->querySelector('[data-flux-breadcrumbs]'));
     }
 
     #[TestWith([true, true])]
@@ -104,6 +145,7 @@ class GenericPagesTest extends TestCase
     #[TestWith(['create'])]
     #[TestWith(['edit'])]
     #[TestWith(['show'])]
+    #[TestWith(['index'])]
     #[TestWith(['index_livewire'])]
     public function test_deprecated_view_names_still_render(string $name): void
     {
@@ -116,19 +158,6 @@ class GenericPagesTest extends TestCase
         $this->assertNotEmpty($this->texts($this->visit('deprecated'), 'h1'));
     }
 
-    public function test_the_deprecated_index_only_shows_the_given_models(): void
-    {
-        GenericRecord::create(['headline' => 'Second record']);
-
-        $html = view('BlueAdminGeneric::flux.index', [
-            'config' => new GenericRecordConfig,
-            'models' => collect([$this->record]),
-        ])->render();
-
-        $this->assertStringContainsString('First', $html);
-        $this->assertStringNotContainsString('Second record', $html);
-    }
-
     private function assertFormButtons(HTMLDocument $html): void
     {
         $this->assertCount(1, $html->querySelectorAll('#formButton'));
@@ -136,6 +165,11 @@ class GenericPagesTest extends TestCase
         $this->assertCount(1, $html->querySelectorAll('#formButtonHelpText'));
         $this->assertNotNull($html->querySelector('[data-flux-main] form input[name="_blueadmin_form"]'));
         $this->assertNotNull($html->querySelector('[data-flux-main] form a[href="'.route('admin.genericrecords.index').'"]'));
+    }
+
+    private function squish(HTMLDocument $html, string $selector): string
+    {
+        return Str::squish($html->querySelector($selector)->textContent);
     }
 
     private function visit(string $url): HTMLDocument
@@ -177,6 +211,13 @@ class GenericRecordConfig extends BlueAdminModel
     public $name_to_use = 'Records';
 
     public $title_field = 'headline';
+}
+
+class KeyedRecordConfig extends GenericRecordConfig
+{
+    public $singular_name = 'NCP record';
+
+    public $attributesToShow = ['id', 'headline'];
 }
 
 class GenericRecordController extends AdminController

@@ -77,7 +77,7 @@ class LivewireIndexTableTest extends TestCase
         });
     }
 
-    public function test_admin_controller_index_skips_loading_all_models_when_livewire_index_is_enabled(): void
+    public function test_the_index_page_never_loads_all_models(): void
     {
         $viewer = LivewireTestUser::create(['name' => 'Viewer', 'can_view' => true]);
 
@@ -226,7 +226,7 @@ class LivewireIndexTableTest extends TestCase
             'shout' => [false, false],
             'badge' => [false, false],
             'meta' => [true, true],
-            'author.name' => [false, true],
+            'author.name' => [true, true],
             'author.shout' => [false, false],
             'nobody.name' => [false, false],
         ], $flags);
@@ -239,6 +239,122 @@ class LivewireIndexTableTest extends TestCase
             ->assertSeeHtml('<b>badge</b>')
             ->set('sortBy', 'shout')
             ->assertSee('EXTRA!');
+    }
+
+    public function test_the_toolbar_names_and_counts_the_records(): void
+    {
+        LivewireAuthor::create(['name' => 'Alice']);
+        LivewireAuthor::create(['name' => 'Bob']);
+
+        Livewire::test(IndexTable::class, ['configClass' => CountingBlueAdminConfig::class])
+            ->assertSeeHtml('placeholder="Search NCP authors &amp; editors..."')
+            ->assertSeeText('2 NCP authors & editors')
+            ->assertDontSeeText('in total');
+    }
+
+    public function test_the_toolbar_shows_the_unfiltered_total_while_searching(): void
+    {
+        LivewireArticle::create(['title' => 'Hidden Alice', 'is_published' => false]);
+        LivewireArticle::create(['title' => 'Alice']);
+        LivewireArticle::create(['title' => 'Bob']);
+
+        $viewer = LivewireTestUser::create(['name' => 'Viewer', 'can_view' => true]);
+
+        Livewire::actingAs($viewer)
+            ->test(IndexTable::class, ['configClass' => PublishedOnlyArticleBlueAdminConfig::class])
+            ->set('search', 'Alice')
+            ->assertSeeText('1 found, 2 articles in total')
+            ->set('search', 'nobody')
+            ->assertSeeText('0 found, 2 articles in total');
+    }
+
+    public function test_the_page_size_and_pages_are_above_the_table(): void
+    {
+        foreach (range(1, 30) as $number) {
+            LivewireAuthor::create(['name' => "Author {$number}"]);
+        }
+
+        Livewire::test(IndexTable::class, ['configClass' => CountingBlueAdminConfig::class])
+            ->assertSeeText('1 to 25 of 30 NCP authors & editors')
+            ->assertSeeHtmlInOrder(['data-flux-pagination', 'wire:model.live="perPage"', '<table']);
+    }
+
+    public function test_the_key_is_always_shown_once_and_sortable(): void
+    {
+        $first = LivewireAuthor::create(['name' => 'Bob']);
+        $second = LivewireAuthor::create(['name' => 'Alice']);
+
+        $component = Livewire::test(IndexTable::class, ['configClass' => CountingBlueAdminConfig::class])
+            ->assertSeeText("#{$first->id}")
+            ->call('sort', 'id')
+            ->call('sort', 'id');
+
+        $this->assertSame([$second->id, $first->id], $component->viewData('models')->pluck('id')->all());
+
+        $columns = Livewire::test(IndexTable::class, ['configClass' => KeyColumnBlueAdminConfig::class])->viewData('columns');
+        $this->assertSame(['id', 'name'], array_keys($columns));
+    }
+
+    public function test_records_are_found_by_a_part_of_the_key_or_the_exact_key(): void
+    {
+        foreach (range(1, 12) as $number) {
+            LivewireAuthor::create(['name' => 'Author '.chr(64 + $number)]);
+        }
+        $named = LivewireAuthor::create(['name' => 'Agent 2']);
+
+        $component = Livewire::test(IndexTable::class, ['configClass' => CountingBlueAdminConfig::class]);
+        $found = fn (string $search): array => $component->set('search', $search)->viewData('models')->pluck('id')->sort()->values()->all();
+
+        $this->assertSame([2, 12, $named->id], $found('2'));
+        $this->assertSame([2], $found('#2'));
+        $this->assertSame([], $found('2x'));
+        $this->assertSame([], $found('#99999999999999999999'));
+    }
+
+    public function test_a_belongs_to_column_can_be_sorted(): void
+    {
+        $zoe = LivewireAuthor::create(['name' => 'Zoe']);
+        $adam = LivewireAuthor::create(['name' => 'Adam']);
+        $byZoe = LivewireArticle::create(['title' => 'A', 'author_id' => $zoe->id]);
+        $byAdam = LivewireArticle::create(['title' => 'B', 'author_id' => $adam->id]);
+
+        $component = Livewire::test(IndexTable::class, ['configClass' => AccessorBlueAdminConfig::class])
+            ->call('sort', 'author.name');
+
+        $this->assertSame([$byAdam->id, $byZoe->id], $component->viewData('models')->pluck('id')->all());
+
+        $component->call('sort', 'author.name');
+
+        $this->assertSame([$byZoe->id, $byAdam->id], $component->viewData('models')->pluck('id')->all());
+    }
+
+    public function test_the_sorted_header_is_announced(): void
+    {
+        $html = Livewire::test(IndexTable::class, ['configClass' => CountingBlueAdminConfig::class])
+            ->call('sort', 'articles_count')
+            ->html();
+
+        $this->assertSame(1, preg_match_all('/<th[^>]*aria-sort="ascending"/', $html));
+    }
+
+    public function test_a_column_can_be_aligned_to_the_end(): void
+    {
+        LivewireAuthor::create(['name' => 'Alice']);
+
+        $columns = (new CountingBlueAdminConfig)->getLivewireIndexColumns();
+        $this->assertSame(['name' => 'start', 'articles_count' => 'end'], array_map(fn (array $column): string => $column['align'], $columns));
+
+        $html = Livewire::test(IndexTable::class, ['configClass' => CountingBlueAdminConfig::class])->html();
+        $this->assertSame(1, preg_match_all('/<td[^>]*text-end[^>]*tabular-nums/', $html));
+    }
+
+    public function test_a_row_links_to_the_details_and_the_form(): void
+    {
+        View::addLocation(__DIR__.'/views');
+        $article = LivewireArticle::create(['title' => 'One']);
+
+        Livewire::test(IndexTable::class, ['configClass' => AccessorBlueAdminConfig::class])
+            ->assertSeeHtmlInOrder(['href="'.route('admin.livewirearticles.show', $article).'"', 'aria-label="Details"']);
     }
 
     public function test_an_explicit_sortable_wins(): void
@@ -278,7 +394,7 @@ class LivewireIndexTableTest extends TestCase
             ->assertViewMissing('models');
     }
 
-    public function test_a_custom_index_view_still_receives_the_models(): void
+    public function test_a_custom_index_view_does_not_receive_the_models(): void
     {
         LivewireArticle::create(['title' => 'Custom']);
         View::addLocation(__DIR__.'/views');
@@ -286,7 +402,7 @@ class LivewireIndexTableTest extends TestCase
         $this->get(route('admin.accessorarticles.index'))
             ->assertOk()
             ->assertViewIs('admin.livewirearticles.index')
-            ->assertViewHas('models', fn ($models): bool => $models->count() === 1);
+            ->assertViewMissing('models');
     }
 
     private function indexSql(): string
@@ -304,8 +420,6 @@ class AccessorBlueAdminConfig extends BlueAdminModel
 
     public $name_to_use = 'Articles';
 
-    public $use_ajax_index = true;
-
     public $index_load = ['author'];
 
     public $indexTableColumns = ['title', 'shout', 'badge', 'meta', 'author.name', 'author.shout', 'nobody.name'];
@@ -315,19 +429,32 @@ class CountingBlueAdminConfig extends BlueAdminModel
 {
     public $CLASS = LivewireAuthor::class;
 
-    public $name_to_use = 'Authors';
+    public $name_to_use = 'NCP Authors & Editors';
+
+    public $singular_name = 'author';
 
     public $title_field = 'name';
 
     public $indexTableColumns = [
         'title' => 'Name',
-        'articles_count' => ['label' => 'Articles', 'sortable' => true, 'searchable' => false],
+        'articles_count' => ['label' => 'Articles', 'sortable' => true, 'searchable' => false, 'align' => 'end'],
     ];
 
     public function indexQuery(Builder $query): Builder
     {
         return $query->withCount('articles');
     }
+}
+
+class KeyColumnBlueAdminConfig extends BlueAdminModel
+{
+    public $CLASS = LivewireAuthor::class;
+
+    public $name_to_use = 'Authors';
+
+    public $title_field = 'name';
+
+    public $indexTableColumns = ['title', 'id'];
 }
 
 class AccessorArticleController extends AdminController
@@ -405,8 +532,6 @@ class LivewireArticleBlueAdminConfig extends BlueAdminModel
     public $has_policy = true;
 
     public $name_to_use = 'Articles';
-
-    public bool $use_livewire_index = true;
 
     public $index_load = ['author'];
 

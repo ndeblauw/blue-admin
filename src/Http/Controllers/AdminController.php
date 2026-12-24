@@ -45,23 +45,7 @@ class AdminController extends Controller
     {
         $this->policyCheck('viewAny');
 
-        $customViewPath = $this->config->pathforAdminViews();
-        $usesPaginatedIndex = $this->config->getUseLivewireIndex();
-
-        $view = view()->first([
-            $usesPaginatedIndex ? "{$customViewPath}.index_livewire" : "{$customViewPath}.index",
-            $usesPaginatedIndex ? "{$customViewPath}.index" : "{$customViewPath}.index_livewire",
-            'BlueAdminGeneric::index',
-        ])->with('config', $this->config);
-
-        if ($usesPaginatedIndex || $view->name() !== "{$customViewPath}.index") {
-            return $view;
-        }
-
-        $models = ($this->config->CLASS)::all();
-        $models->load($this->config->getIndexLoadList());
-
-        return $view->with('models', $models);
+        return view($this->getView('index'))->with('config', $this->config);
     }
 
     public function create(Request $request)

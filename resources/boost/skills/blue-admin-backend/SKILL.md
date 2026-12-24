@@ -218,18 +218,15 @@ Optional menu key reference:
 
 ### Step 7 (Optional) — Custom Index or Show Views
 
-If you need a custom index table (not just the generic DataTable), create `resources/views/admin/treatments/index.blade.php`:
+Every index is the Livewire table. If you need extra content around it, create `resources/views/admin/treatments/index.blade.php`:
 
 ```blade
-<x-ba-admin-layout>
-    {{-- your custom index HTML --}}
-    @push('blueadmin_header')
-        @include('BlueAdminLayout::dataTables')
-    @endpush
+<x-ba-admin-layout :title="$config->name_to_use" :show-breadcrumbs="false">
+    <livewire:ba-index-table :config-class="get_class($config)" />
 </x-ba-admin-layout>
 ```
 
-Available variables in index view: `$models` (Eloquent collection), `$config` (BlueAdminModel instance).
+Available variables in index view: `$config` (BlueAdminModel instance).
 
 Available variables in show view: `$model` (single Eloquent model), `$attributesToShow` (array of column names), `$config`.
 
@@ -237,7 +234,7 @@ Custom show view at `resources/views/admin/treatments/show.blade.php`.
 
 The view resolution logic (`AdminControllerSelectViewTrait`):
 1. Check `admin.{modelsname}.{action}` in app views
-2. Fall back to `BlueAdminGeneric::old.{action}` vendor generic view
+2. Fall back to `BlueAdminGeneric::{action}` vendor generic view
 
 ## Available BlueAdminModel Properties
 
@@ -247,6 +244,7 @@ Properties you can set on your `app/BlueAdmin/Xxx.php` config class:
 |----------|------|---------|-------------|
 | `$CLASS` | string | required | Fully qualified Eloquent model class, e.g., `\App\Models\Treatment::class` |
 | `$name_to_use` | string | required | Display name used in views (create/edit headers, sidebar fallback) |
+| `$singular_name` | string | null | Singular name in lower case for the "New ..." button and the record count |
 | `$title_field` | string | `'title'` | The model attribute used as the record title in index/show views |
 | `$indexTableColumns` | array | `['title']` | Column names to display in the index table |
 | `$filepond` | array | `[]` | Media collection names handled via Filepond (must match media collections on the model) |
@@ -255,19 +253,17 @@ Properties you can set on your `app/BlueAdmin/Xxx.php` config class:
 | `$attributesToShow` | array | null | Column names to display in show view (null = auto-detect from model attributes) |
 | `$index_load` | array | `[]` | Eager-load relations for the index view (e.g., `['media', 'collaborator']`) |
 | `$show_load` | array | `[]` | Eager-load relations for the show view |
-| `$use_livewire_index` | bool | `false` | Use paginated Livewire `IndexTable` (`ba-index-table`) instead of loading `Model::all()` + client-side DataTables |
-| `$defaultSortColumn` | string | `''` | Default sort column when `$use_livewire_index = true` (defaults to first sortable column) |
-| `$defaultSortDirection` | string | `'asc'` | Default sort direction (`'asc'` or `'desc'`) when `$use_livewire_index = true` |
-| `$use_ajax_index` | bool | `false` | Use server-side DataTables AJAX index (routes to `ApiIndexController`) |
+| `$defaultSortColumn` | string | `''` | Default sort column (defaults to first sortable column) |
+| `$defaultSortDirection` | string | `'asc'` | Default sort direction (`'asc'` or `'desc'`) |
 | `$has_policy` | bool | `false` | Enable Laravel policy check for this model |
 | `$afterCreate` | string | null | Redirect target after create: `'index'` or `'show'` |
 | `$afterEdit` | string | null | Redirect target after edit: `'index'` or `'show'` |
 
-### Paginated Livewire Index Tables (`$use_livewire_index = true`)
+### Index Tables
 
-For large datasets where loading `Model::all()` into client-side DataTables is slow, enable `$use_livewire_index = true` on the `BlueAdminModel` config class:
+The key is always the first column. Click a header to sort; columns in the database and columns of a `belongsTo` relation are sortable by default.
 
-- `$indexTableColumns` accepts plain field names (`['name', 'email']`), `field => label` pairs (`['name' => 'Naam', 'author.name' => 'Auteur']`), or `field => ['label' => '...', 'sortable' => true, 'searchable' => true, 'cell_view' => '...']`.
+- `$indexTableColumns` accepts plain field names (`['name', 'email']`), `field => label` pairs (`['name' => 'Naam', 'author.name' => 'Auteur']`), or `field => ['label' => '...', 'sortable' => true, 'searchable' => true, 'cell_view' => '...', 'align' => 'end']`.
 - Override `indexQuery(Builder $query): Builder` on the `BlueAdminModel` to select specific columns, add `withCount()` aggregates, or attach scopes.
 - Override `applyIndexSearch(Builder $query, string $search, string $escaped): Builder` for custom search logic (note: default search uses `LIKE ? ESCAPE '!'`).
 - Optional Blade customization partials in `resources/views/admin/{modelsname}/`:

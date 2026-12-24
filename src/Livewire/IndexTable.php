@@ -65,7 +65,7 @@ class IndexTable extends Component
     public function sort(string $column): void
     {
         $config = $this->resolveConfig();
-        $columns = $config->getLivewireIndexColumns();
+        $columns = $this->columns($config);
 
         if (! isset($columns[$column]) || ! $columns[$column]['sortable']) {
             return;
@@ -89,7 +89,7 @@ class IndexTable extends Component
         $config = $this->resolveConfig();
         $this->authorizeViewAny($config);
 
-        $columns = $config->getLivewireIndexColumns();
+        $columns = $this->columns($config);
         $activeSortBy = $this->resolveSortColumn($config, $columns);
         $activeSortDirection = $this->resolveSortDirection($config, $columns);
         $perPage = in_array($this->perPage, self::ALLOWED_PER_PAGE, true) ? $this->perPage : 25;
@@ -100,13 +100,15 @@ class IndexTable extends Component
         $query = $config->indexQuery($modelClass::query());
 
         $trimmedSearch = trim($this->search);
+        $unfilteredTotal = null;
         if ($trimmedSearch !== '') {
+            $unfilteredTotal = $query->toBase()->getCountForPagination();
             $escapedSearch = $this->escapeLike($trimmedSearch);
             $query = $config->applyIndexSearch($query, $trimmedSearch, $escapedSearch);
         }
 
         if ($activeSortBy !== '') {
-            $query->orderBy($activeSortBy, $activeSortDirection);
+            $query = $config->applyIndexSort($query, $activeSortBy, $activeSortDirection);
         }
 
         $keyName = $query->getModel()->getKeyName();
@@ -127,6 +129,11 @@ class IndexTable extends Component
             ? "admin.{$modelsName}._index_filters"
             : null;
 
+        // A custom row renders its own cells, so its header cannot get an extra column.
+        if ($rowView !== null) {
+            $columns = $config->getLivewireIndexColumns();
+        }
+
         foreach ($columns as $columnKey => $meta) {
             $safeColumnName = str_replace('.', '_', $columnKey);
             $conventionCellView = "admin.{$modelsName}._cell_{$safeColumnName}";
@@ -138,6 +145,8 @@ class IndexTable extends Component
         return view('BlueAdminLivewire::index-table', [
             'config' => $config,
             'models' => $models,
+            'unfilteredTotal' => $unfilteredTotal,
+            'keyName' => $keyName,
             'columns' => $columns,
             'activeSortBy' => $activeSortBy,
             'activeSortDirection' => $activeSortDirection,
@@ -146,6 +155,21 @@ class IndexTable extends Component
             'filtersView' => $filtersView,
             'perPageOptions' => self::ALLOWED_PER_PAGE,
         ]);
+    }
+
+    /**
+     * The key always comes first, also when the config class does not list it.
+     *
+     * @return array<string, array{label: string, sortable: bool, searchable: bool, cell_view: ?string, align: string}>
+     */
+    private function columns(BlueAdminModel $config): array
+    {
+        $keyName = (new $config->CLASS)->getKeyName();
+        $columns = $config->getLivewireIndexColumns();
+
+        $keyColumn = ['label' => __('ID'), 'sortable' => true, 'searchable' => false, 'cell_view' => null, 'align' => 'start'];
+
+        return [$keyName => $columns[$keyName] ?? $keyColumn] + $columns;
     }
 
     private function resolveConfig(): BlueAdminModel

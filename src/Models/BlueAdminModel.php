@@ -4,6 +4,7 @@ namespace Ndeblauw\BlueAdmin\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Str;
@@ -44,17 +45,22 @@ class BlueAdminModel
         return property_exists($this, 'title_field') ? $this->title_field : 'title';
     }
 
+    /** The plural name for use inside a sentence. Words such as NCP keep their capitals. */
+    public function pluralName(): string
+    {
+        return (string) preg_replace_callback(
+            '/\b\p{Lu}(?=\p{Ll}+\b)/u',
+            fn (array $match): string => Str::lower($match[0]),
+            (string) $this->name_to_use,
+        );
+    }
+
+    public function singularName(): ?string
+    {
+        return property_exists($this, 'singular_name') ? $this->singular_name : null;
+    }
+
     /* ==|STUFF FOR INDEX VIEW|======================================================== */
-    public function getUseAjaxIndex(): bool
-    {
-        return property_exists($this, 'use_ajax_index') ? (bool) $this->use_ajax_index : false;
-    }
-
-    public function getUseLivewireIndex(): bool
-    {
-        return property_exists($this, 'use_livewire_index') ? (bool) $this->use_livewire_index : false;
-    }
-
     public function getIndexLoadList()
     {
         return property_exists($this, 'index_load') ? $this->index_load : [];
@@ -66,7 +72,7 @@ class BlueAdminModel
     }
 
     /**
-     * @return array<string, array{label: string, sortable: bool, searchable: bool, cell_view: ?string}>
+     * @return array<string, array{label: string, sortable: bool, searchable: bool, cell_view: ?string, align: string}>
      */
     public function getLivewireIndexColumns(): array
     {
@@ -81,13 +87,38 @@ class BlueAdminModel
 
             $normalized[$field] = [
                 'label' => $label ?? $settings['label'] ?? Str::headline(str_replace('.', ' ', $field)),
-                'sortable' => $settings['sortable'] ?? (! str_contains($field, '.') && $this->isDatabaseColumn($field)),
+                'sortable' => $settings['sortable'] ?? $this->isSortable($field),
                 'searchable' => $settings['searchable'] ?? $this->isDatabaseColumn($field),
                 'cell_view' => $settings['cell_view'] ?? null,
+                'align' => $settings['align'] ?? 'start',
             ];
         }
 
         return $normalized;
+    }
+
+    /** Only a belongsTo relation has one value per record to sort by. */
+    private function isSortable(string $field): bool
+    {
+        if (! str_contains($field, '.')) {
+            return $this->isDatabaseColumn($field);
+        }
+
+        return $this->belongsToRelation($field) !== null && $this->isDatabaseColumn($field);
+    }
+
+    private function belongsToRelation(string $field): ?BelongsTo
+    {
+        $name = Str::beforeLast($field, '.');
+        $model = new $this->CLASS;
+
+        if (! $model->isRelation($name)) {
+            return null;
+        }
+
+        $relation = $model->{$name}();
+
+        return $relation instanceof BelongsTo && ! $relation instanceof MorphTo ? $relation : null;
     }
 
     /** SQL cannot sort or search accessors, so this follows relations and looks in the table itself. */
@@ -151,6 +182,23 @@ class BlueAdminModel
         return $query;
     }
 
+    public function applyIndexSort(Builder $query, string $column, string $direction): Builder
+    {
+        $relation = str_contains($column, '.') ? $this->belongsToRelation($column) : null;
+
+        if ($relation === null) {
+            return $query->orderBy($column, $direction);
+        }
+
+        $relatedValue = $relation->getRelationExistenceQuery(
+            $relation->getRelated()->newQuery(),
+            $query,
+            [Str::afterLast($column, '.')],
+        );
+
+        return $query->orderBy($relatedValue, $direction);
+    }
+
     public function applyIndexSearch(Builder $query, string $search, string $escaped): Builder
     {
         $searchableColumns = [];
@@ -161,11 +209,21 @@ class BlueAdminModel
             }
         }
 
-        if ($searchableColumns === []) {
+        $searchesKey = $this->isKeySearch($query->getModel(), $search);
+
+        if ($searchableColumns === [] && ! $searchesKey) {
             return $query;
         }
 
-        return $query->where(function (Builder $subQuery) use ($searchableColumns, $escaped): void {
+        return $query->where(function (Builder $subQuery) use ($searchableColumns, $search, $escaped, $searchesKey): void {
+            if ($searchesKey) {
+                $keyName = $subQuery->getModel()->getQualifiedKeyName();
+
+                str_starts_with($search, '#')
+                    ? $subQuery->orWhere($keyName, substr($search, 1))
+                    : $subQuery->orWhereLike($keyName, "%{$search}%");
+            }
+
             foreach ($searchableColumns as $column) {
                 if (str_contains($column, '.')) {
                     $relation = Str::beforeLast($column, '.');
@@ -181,6 +239,14 @@ class BlueAdminModel
                 }
             }
         });
+    }
+
+    /** '#17' is the exact key and '17' a part of it. MySQL reads '17x' as 17, so a numeric key needs digits only. */
+    private function isKeySearch(Model $model, string $search): bool
+    {
+        $pattern = $model->getKeyType() === 'int' ? '/^#?\d{1,18}$/' : '/^#?[\w-]+$/';
+
+        return preg_match($pattern, $search) === 1;
     }
 
     /* ==|STUFF FOR SHOW VIEW|========================================================= */

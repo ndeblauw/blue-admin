@@ -36,8 +36,6 @@ return [
         'family' => 'Sofia Sans',
     ],
 
-    // Middleware for the package routes that serve admin data, e.g. ['web', 'auth', 'is.admin']
-    'route_middleware' => ['web', 'auth'],
     // Middleware for the upload routes, added after 'web'. Extend it when a login check needs
     // other middleware first, e.g. ['tenant', 'auth']
     'upload_middleware' => ['auth'],
