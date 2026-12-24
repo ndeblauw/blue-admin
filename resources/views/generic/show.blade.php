@@ -15,43 +15,41 @@
     ], fn (array $date): bool => $date['column'] !== null) : [];
 @endphp
 <x-ba-admin-layout :title="__('Details for').' '.$recordTitle" :showTitle="false">
-    <flux:card variant="muted" body="divided">
-        <flux:card.header class="gap-y-1 border-accent pt-3.5 pb-4 max-sm:flex max-sm:flex-wrap">
-            <div class="flex items-center gap-2">
-                <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Details for') }}</span>
-                {{-- Browsers only offer the clipboard API over https, copying a selected field also works on a local http site. --}}
-                <flux:button.group
-                    data-record-key
-                    x-data="{
-                        copied: null,
-                        copy(button) {
-                            const field = document.createElement('textarea');
-                            field.value = button.dataset.copy;
-                            document.body.append(field);
-                            field.select();
-                            this.copied = document.execCommand('copy') ? button.dataset.copy : null;
-                            field.remove();
-                            button.focus({ preventScroll: true });
-                            setTimeout(() => this.copied = null, 2000);
-                        },
-                    }"
-                >
-                    <flux:tooltip :content="__('Copy ID')">
-                        <flux:button size="xs" :aria-label="__('Copy ID')" :data-copy="$model->getKey()" x-on:click="copy($el)">
-                            <span class="flex w-3.5 justify-center font-normal text-zinc-500 dark:text-zinc-400">
-                                <span x-show="copied !== $el.closest('button').dataset.copy">{{ __('ID') }}</span>
-                                <flux:icon.check class="size-3.5" x-show="copied === $el.closest('button').dataset.copy" x-cloak />
-                            </span>
-                            <span class="text-accent-content tabular-nums">{{ $model->getKey() }}</span>
-                        </flux:button>
-                    </flux:tooltip>
-                    <flux:tooltip :content="__('Copy link')">
-                        <flux:button size="xs" square :aria-label="__('Copy link')" :data-copy="$config->getShowUrl($model->getKey())" x-on:click="copy($el)">
-                            <flux:icon.link class="size-3.5 text-zinc-500 dark:text-zinc-400" x-show="copied !== $el.closest('button').dataset.copy" />
+    <flux:card variant="soft" body="inset">
+        <flux:card.header class="gap-y-1 pt-2.5 pb-3 max-sm:flex max-sm:flex-wrap">
+            {{-- Browsers only offer the clipboard API over https, copying a selected field also works on a local http site. --}}
+            <div
+                class="-ms-2 flex items-center"
+                data-record-key
+                x-data="{
+                    copied: null,
+                    copy(button) {
+                        const field = document.createElement('textarea');
+                        field.value = button.dataset.copy;
+                        document.body.append(field);
+                        field.select();
+                        this.copied = document.execCommand('copy') ? button.dataset.copy : null;
+                        field.remove();
+                        button.focus({ preventScroll: true });
+                        setTimeout(() => this.copied = null, 2000);
+                    },
+                }"
+            >
+                <flux:tooltip :content="__('Copy ID')">
+                    <flux:button variant="subtle" size="xs" class="cursor-pointer font-normal! text-zinc-400! hover:text-accent-content!" :aria-label="__('Copy ID')" :data-copy="$model->getKey()" x-on:click="copy($el)">
+                        <span class="flex w-3.5 justify-center">
+                            <span x-show="copied !== $el.closest('button').dataset.copy">{{ __('ID') }}</span>
                             <flux:icon.check class="size-3.5" x-show="copied === $el.closest('button').dataset.copy" x-cloak />
-                        </flux:button>
-                    </flux:tooltip>
-                </flux:button.group>
+                        </span>
+                        <span class="tabular-nums">{{ $model->getKey() }}</span>
+                    </flux:button>
+                </flux:tooltip>
+                <flux:tooltip :content="__('Copy link')">
+                    <flux:button variant="subtle" size="xs" square class="cursor-pointer text-zinc-400! hover:text-accent-content!" :aria-label="__('Copy link')" :data-copy="$config->getShowUrl($model->getKey())" x-on:click="copy($el)">
+                        <flux:icon.link class="size-3.5" x-show="copied !== $el.closest('button').dataset.copy" />
+                        <flux:icon.check class="size-3.5" x-show="copied === $el.closest('button').dataset.copy" x-cloak />
+                    </flux:button>
+                </flux:tooltip>
             </div>
 
             <flux:card.actions class="max-sm:my-0 max-sm:ms-auto max-sm:flex-wrap max-sm:justify-end">
@@ -71,7 +69,7 @@
             <dl class="divide-y divide-zinc-900/5 py-2.5 sm:grid sm:grid-cols-[minmax(9rem,max-content)_minmax(0,1fr)] dark:divide-white/10">
                 @foreach($attributesToShow as $attribute)
                     @php($value = \Ndeblauw\BlueAdmin\Support\DisplayValue::for(data_get($model, $attribute)))
-                    <div class="px-6 py-2.5 sm:col-span-2 sm:grid sm:grid-cols-subgrid sm:items-baseline sm:gap-x-4">
+                    <div class="mx-(--flux-card-body-px) py-2.5 sm:col-span-2 sm:grid sm:grid-cols-subgrid sm:items-baseline sm:gap-x-4">
                         <dt class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ Str::headline($attribute) }}</dt>
                         <dd class="mt-1 text-sm wrap-anywhere text-zinc-800 sm:mt-0 sm:pe-18 dark:text-white">
                             @if($value === '')
@@ -86,7 +84,7 @@
         </flux:card.body>
 
         @if($dates !== [])
-            <flux:card.footer class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-xs text-zinc-500 sm:justify-end dark:text-zinc-400">
+            <flux:card.footer class="flex flex-wrap items-center gap-x-3 gap-y-0.5 pt-1 pb-0 text-xs text-zinc-500 sm:justify-end dark:text-zinc-400">
                 @foreach($dates as $date)
                     @unless($loop->first)
                         <span class="size-1 rounded-full bg-accent max-sm:hidden" aria-hidden="true"></span>
