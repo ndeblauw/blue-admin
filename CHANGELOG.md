@@ -10,7 +10,7 @@ All notable changes to `blue-admin` will be documented in this file
 - Breaking: `fluxmenu` is replaced by `menu`, which now also takes `['separator' => true]`, links with a query string and external links. Menu icons are Heroicon names; `fa-*` names keep working.
 - Breaking: the config keys `vite`, `livewire_v3`, `livewire_v4`, `flux-layout` and `flux-version` are gone. Set `assets` to the Vite entry points of the admin.
 - Breaking: `<x-ba-admin-sidebar>`, `<x-ba-admin-topbar>` and `<x-ba-fluxadmin-header>` are removed.
-- Breaking: the form fields, the index, create, edit and show pages and the delete button are rebuilt with Flux. Labels are left of the fields, set `layout.labels` to `top` to place them above. The fields post the same names and values as in 1.x.
+- Breaking: the form fields, the index, create, edit and show pages and the delete button are rebuilt with Flux. Labels are left of the fields, set `layout.labels` to `top` to place them above. `<x-ba-divider>` runs to the frame of the form when it is not nested in another element. The fields post the same names and values as in 1.x.
 - Breaking: Flux date and time pickers, searchable selects and tag fields show the required mark, but the browser no longer blocks an empty value. Make sure the form request has a `required` rule.
 - Breaking: labels of radio buttons are escaped, so HTML in `options` shows as text.
 - Breaking: the views `BlueAdminGeneric::old.*` are removed. `BlueAdminGeneric::flux.index_api` is removed too. The other `BlueAdminGeneric::flux.*` views still work but are deprecated: use `BlueAdminGeneric::index`, `create`, `edit` and `show`. `BlueAdminGeneric::flux.index` still accepts your own `$models` and goes in 3.0.

@@ -4,8 +4,10 @@
         @csrf
         <input type="hidden" name="_blueadmin_form" value="1">
 
-        <flux:card>
-            @includeFirst([$config->pathforAdminViews().'._form', 'BlueAdminGeneric::_form_not_found'], ['ba_form_create' => true])
+        <flux:card variant="muted" body="divided">
+            <flux:card.body>
+                @includeFirst([$config->pathforAdminViews().'._form', 'BlueAdminGeneric::_form_not_found'], ['ba_form_create' => true])
+            </flux:card.body>
             @include('BlueAdminGeneric::_form_footer', ['label' => __('Create')])
         </flux:card>
     </form>
