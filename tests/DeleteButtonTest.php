@@ -8,17 +8,13 @@ class DeleteButtonTest extends TestCase
 {
     use InteractsWithHtml;
 
-    public function test_every_button_has_its_own_dialog_and_form(): void
+    public function test_every_button_has_its_own_form(): void
     {
         $html = $this->html(Blade::render('<x-ba-delete-button action="/records/1" /><x-ba-delete-button action="/records/2" />'));
 
-        $names = array_map(
-            fn ($dialog): ?string => $dialog->getAttribute('data-modal'),
-            iterator_to_array($html->querySelectorAll('dialog[data-modal]')),
-        );
-        $this->assertCount(2, array_unique($names));
+        $this->assertNull($html->querySelector('dialog'));
 
-        $forms = iterator_to_array($html->querySelectorAll('dialog form'));
+        $forms = iterator_to_array($html->querySelectorAll('form'));
         $this->assertSame(['/records/1', '/records/2'], array_map(fn ($form): ?string => $form->getAttribute('action'), $forms));
 
         foreach ($forms as $form) {
@@ -28,10 +24,12 @@ class DeleteButtonTest extends TestCase
         }
     }
 
-    public function test_the_button_text_can_be_changed(): void
+    public function test_the_button_is_an_icon_with_a_label_that_can_be_changed(): void
     {
         $html = $this->html(Blade::render('<x-ba-delete-button action="/x" button-text="Remove" />'));
 
-        $this->assertContains('Remove', $this->texts($html, 'button'));
+        $button = $html->querySelector('button[aria-label="Remove"]');
+        $this->assertNotNull($button);
+        $this->assertSame('', trim($button->textContent));
     }
 }

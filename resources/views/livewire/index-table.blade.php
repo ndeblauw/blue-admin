@@ -88,7 +88,7 @@
                         <flux:table.row
                             :key="$model->getKey()"
                             class="h-12 cursor-pointer hover:bg-zinc-50 dark:hover:bg-white/5"
-                            x-on:click="$event.target.closest('a, button, input, select, textarea, label, dialog, [popover]') || getSelection().toString() || $el.querySelector('[data-row-details]').click()"
+                            x-on:click="$event.target.closest('a, button, input, select, textarea, label, form, dialog, [popover]') || getSelection().toString() || $el.querySelector('[data-row-details]').click()"
                         >
                             @foreach ($columns as $columnKey => $column)
                                 @if ($columnKey === $keyName && ! $column['resolved_cell_view'])

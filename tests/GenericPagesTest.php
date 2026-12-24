@@ -80,24 +80,30 @@ class GenericPagesTest extends TestCase
 
         $html = $this->visit(route('admin.genericrecords.show', $this->record));
 
-        $this->assertStringContainsString('First <b>record</b>', $html->querySelector('h1')->textContent);
+        $this->assertSame('First <b>record</b>', $this->squish($html, 'h1'));
+        $this->assertSame('First <b>record</b>', $html->querySelector('h1')->getAttribute('title'));
+        $this->assertStringContainsString('Details for First <b>record</b>', $html->title);
         $this->assertSame(['Headline', 'Stage', 'Meta', 'Active'], $this->texts($html, 'dl dt'));
         $this->assertSame(['First <b>record</b>', 'draft', '{"size":"a/b"}', 'Yes'], $this->texts($html, 'dl dd'));
         $this->assertNotNull($html->querySelector('a[href="'.route('admin.genericrecords.edit', $this->record).'"]'));
-        $this->assertNotNull($html->querySelector('dialog form[action="'.route('admin.genericrecords.destroy', $this->record).'"]'));
+        $this->assertNotNull($html->querySelector('form[action="'.route('admin.genericrecords.destroy', $this->record).'"]'));
         $this->assertStringNotContainsString('Impersonate', $html->body->textContent);
     }
 
-    public function test_the_show_page_has_the_key_and_dates_in_the_footer(): void
+    public function test_the_show_page_has_the_key_above_the_title_and_the_dates_in_the_footer(): void
     {
         $this->travelTo('2026-04-20 14:07:20');
         $this->record->forceFill(['created_at' => null, 'updated_at' => '2020-04-20 14:07:20'])->save();
 
         $html = $this->visit(route('admin.genericrecords.show', $this->record));
 
-        $this->assertStringContainsString('#1', $html->querySelector('[data-record-key]')->textContent);
-        $this->assertNotNull($html->querySelector('[data-record-key] button[aria-label="Copy ID"]'));
-        $this->assertSame('Updated 2020-04-20 14:07:20 6 years ago', $this->squish($html, '[data-record-date="updated_at"]'));
+        $this->assertSame('ID 1', $this->squish($html, '[data-record-key] button'));
+        $this->assertSame('1', $html->querySelector('[data-record-key] button[aria-label="Copy ID"]')->getAttribute('data-copy'));
+        $this->assertSame(
+            route('admin.genericrecords.show', $this->record),
+            $html->querySelector('[data-record-key] button[aria-label="Copy link"]')->getAttribute('data-copy'),
+        );
+        $this->assertSame('Last updated 2020-04-20 14:07 6 years ago', $this->squish($html, '[data-record-date="updated_at"]'));
         $this->assertSame('Created Not recorded', $this->squish($html, '[data-record-date="created_at"]'));
     }
 
@@ -113,6 +119,16 @@ class GenericPagesTest extends TestCase
 
         $this->assertSame(['Id', 'Headline'], $this->texts($html, 'dl dt'));
         $this->assertNull($html->querySelector('[data-record-date]'));
+    }
+
+    public function test_the_show_page_marks_empty_values_but_not_false_or_zero(): void
+    {
+        $this->record->forceFill(['headline' => '0', 'stage' => null, 'active' => false])->save();
+
+        $html = $this->visit(route('admin.genericrecords.show', $this->record));
+
+        $this->assertSame(['0', 'Empty', '{"size":"a/b"}', 'No'], $this->texts($html, 'dl dd'));
+        $this->assertCount(1, $html->querySelectorAll('dl dd [data-empty]'));
     }
 
     public function test_the_index_page_names_its_records_and_has_no_breadcrumbs(): void
