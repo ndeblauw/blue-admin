@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Yajra\DataTables\Facades\DataTables;
 
+/** @deprecated The generic index no longer uses this endpoint. It will be removed in 3.0. */
 class ApiIndexController extends Controller
 {
     const CONFIG = null;

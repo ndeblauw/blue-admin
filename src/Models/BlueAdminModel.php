@@ -3,6 +3,9 @@
 namespace Ndeblauw\BlueAdmin\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Str;
 use Ndeblauw\BlueAdmin\Traits\GetRoutesTrait;
 
@@ -11,6 +14,9 @@ class BlueAdminModel
     use GetRoutesTrait;
 
     public $has_policy = false;
+
+    /** @var array<class-string<Model>, array<int, string>> */
+    private array $databaseColumns = [];
 
     public function modelname()
     {
@@ -68,44 +74,48 @@ class BlueAdminModel
         $normalized = [];
 
         foreach ($rawColumns as $key => $definition) {
-            if (is_int($key)) {
-                $column = (string) $definition;
-                $field = $column === 'title' ? (string) $this->titleField() : $column;
-                $isRelation = str_contains($field, '.');
-
-                $normalized[$field] = [
-                    'label' => Str::headline(str_replace('.', ' ', $field)),
-                    'sortable' => ! $isRelation,
-                    'searchable' => true,
-                    'cell_view' => null,
-                ];
-
-                continue;
-            }
-
-            $field = $key === 'title' ? (string) $this->titleField() : (string) $key;
-            $isRelation = str_contains($field, '.');
-
-            if (is_string($definition)) {
-                $normalized[$field] = [
-                    'label' => $definition,
-                    'sortable' => ! $isRelation,
-                    'searchable' => true,
-                    'cell_view' => null,
-                ];
-
-                continue;
-            }
+            $name = (string) (is_int($key) ? $definition : $key);
+            $field = $name === 'title' ? (string) $this->titleField() : $name;
+            $settings = is_array($definition) ? $definition : [];
+            $label = is_int($key) || is_array($definition) ? null : $definition;
 
             $normalized[$field] = [
-                'label' => $definition['label'] ?? Str::headline(str_replace('.', ' ', $field)),
-                'sortable' => $definition['sortable'] ?? (! $isRelation),
-                'searchable' => $definition['searchable'] ?? true,
-                'cell_view' => $definition['cell_view'] ?? null,
+                'label' => $label ?? $settings['label'] ?? Str::headline(str_replace('.', ' ', $field)),
+                'sortable' => $settings['sortable'] ?? (! str_contains($field, '.') && $this->isDatabaseColumn($field)),
+                'searchable' => $settings['searchable'] ?? $this->isDatabaseColumn($field),
+                'cell_view' => $settings['cell_view'] ?? null,
             ];
         }
 
         return $normalized;
+    }
+
+    /** SQL cannot sort or search accessors, so this follows relations and looks in the table itself. */
+    private function isDatabaseColumn(string $field): bool
+    {
+        $segments = explode('.', $field);
+        $column = array_pop($segments);
+        $model = new $this->CLASS;
+
+        foreach ($segments as $segment) {
+            $relation = $model->isRelation($segment) ? $model->{$segment}() : null;
+
+            if (! $relation instanceof Relation || $relation instanceof MorphTo) {
+                return false;
+            }
+
+            $model = $relation->getRelated();
+        }
+
+        return in_array($column, $this->databaseColumns($model), true);
+    }
+
+    /** @return array<int, string> */
+    private function databaseColumns(Model $model): array
+    {
+        return $this->databaseColumns[$model::class] ??= $model->getConnection()
+            ->getSchemaBuilder()
+            ->getColumnListing($model->getTable());
     }
 
     public function getDefaultSortColumn(): string
@@ -120,7 +130,7 @@ class BlueAdminModel
             }
         }
 
-        return 'id';
+        return (new $this->CLASS)->getKeyName();
     }
 
     public function getDefaultSortDirection(): string

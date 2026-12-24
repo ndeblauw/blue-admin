@@ -45,28 +45,23 @@ class AdminController extends Controller
     {
         $this->policyCheck('viewAny');
 
-        if ($this->config->getUseLivewireIndex()) {
-            $customViewPath = $this->config->pathforAdminViews();
+        $customViewPath = $this->config->pathforAdminViews();
+        $usesPaginatedIndex = $this->config->getUseLivewireIndex();
 
-            $view = match (true) {
-                view()->exists("{$customViewPath}.index_livewire") => "{$customViewPath}.index_livewire",
-                view()->exists("{$customViewPath}.index") => "{$customViewPath}.index",
-                default => $this->getView('index_livewire'),
-            };
+        $view = view()->first([
+            $usesPaginatedIndex ? "{$customViewPath}.index_livewire" : "{$customViewPath}.index",
+            $usesPaginatedIndex ? "{$customViewPath}.index" : "{$customViewPath}.index_livewire",
+            'BlueAdminGeneric::index',
+        ])->with('config', $this->config);
 
-            return view($view)->with('config', $this->config);
-        }
-
-        if($this->config->getUseAjaxIndex()) {
-            return view($this->getView('index_api'))
-                ->with('config', $this->config)
-                ->with('actions_col_nr', count($this->config->getIndexTableColumns()));
+        if ($usesPaginatedIndex || $view->name() !== "{$customViewPath}.index") {
+            return $view;
         }
 
         $models = ($this->config->CLASS)::all();
         $models->load($this->config->getIndexLoadList());
 
-        return view($this->getView('index'), compact('models'))->with('config', $this->config);
+        return $view->with('models', $models);
     }
 
     public function create(Request $request)

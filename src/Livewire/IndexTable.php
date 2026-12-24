@@ -109,6 +109,13 @@ class IndexTable extends Component
             $query->orderBy($activeSortBy, $activeSortDirection);
         }
 
+        $keyName = $query->getModel()->getKeyName();
+
+        // Without a unique last column, records with equal values can repeat or go missing across pages.
+        if ($activeSortBy !== $keyName) {
+            $query->orderBy($query->getModel()->getQualifiedKeyName());
+        }
+
         $models = $query->paginate($perPage);
 
         $modelsName = (string) $config->modelsname();
@@ -128,9 +135,7 @@ class IndexTable extends Component
                 ?? (View::exists($conventionCellView) ? $conventionCellView : null);
         }
 
-        $version = config('blue-admin.flux', false) ? 'flux' : 'old';
-
-        return view("BlueAdminLivewire::{$version}.index-table", [
+        return view('BlueAdminLivewire::index-table', [
             'config' => $config,
             'models' => $models,
             'columns' => $columns,

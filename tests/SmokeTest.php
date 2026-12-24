@@ -18,9 +18,8 @@ class SmokeTest extends TestCase
         $this->assertTrue($this->app['router']->has('filepond.upload'));
         $this->assertTrue($this->app['router']->has('blueadmin.api.index'));
         $this->assertTrue(view()->exists('BlueAdminLivewire::rte-editor'));
-        $this->assertTrue(view()->exists('BlueAdminLivewire::old.index-table'));
-        $this->assertTrue(view()->exists('BlueAdminLivewire::flux.index-table'));
-        $this->assertTrue(view()->exists('BlueAdminGeneric::old.index_livewire'));
+        $this->assertTrue(view()->exists('BlueAdminLivewire::index-table'));
+        $this->assertTrue(view()->exists('BlueAdminGeneric::index'));
         $this->assertTrue(view()->exists('BlueAdminGeneric::flux.index_livewire'));
     }
 }

@@ -5,6 +5,7 @@ namespace Ndeblauw\BlueAdmin\Tests;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\HtmlString;
 use Livewire\Livewire;
 use Ndeblauw\BlueAdmin\Http\Controllers\AdminController;
 use Ndeblauw\BlueAdmin\Livewire\IndexTable;
@@ -30,7 +32,6 @@ class LivewireIndexTableTest extends TestCase
             'foreign_key_constraints' => true,
         ]);
         $app['config']->set('auth.providers.users.model', LivewireTestUser::class);
-        $app['config']->set('blue-admin.flux', false);
     }
 
     protected function setUp(): void
@@ -60,6 +61,7 @@ class LivewireIndexTableTest extends TestCase
             $table->string('title');
             $table->string('email')->nullable();
             $table->boolean('is_published')->default(true);
+            $table->json('meta')->nullable();
             $table->timestamps();
         });
 
@@ -69,6 +71,8 @@ class LivewireIndexTableTest extends TestCase
             Route::post('logout', fn () => null)->name('logout');
             Route::prefix('admin')->name('admin.')->group(function (): void {
                 Route::resource('livewirearticles', LivewireArticleController::class);
+                Route::resource('livewireauthors', AccessorArticleController::class);
+                Route::resource('accessorarticles', AccessorArticleController::class);
             });
         });
     }
@@ -94,7 +98,7 @@ class LivewireIndexTableTest extends TestCase
         $response->assertOk();
         $this->assertArrayNotHasKey('models', $response->original->getData());
         $this->assertFalse(
-            $queries->contains(fn (string $sql): bool => str_contains($sql, 'livewire_articles') && ! str_contains($sql, 'limit') && ! str_contains($sql, 'count('))
+            $queries->contains(fn (string $sql): bool => str_contains($sql, 'from "livewire_articles"') && ! str_contains($sql, 'limit') && ! str_contains($sql, 'count('))
         );
 
         $component = Livewire::actingAs($viewer)->test(IndexTable::class, [
@@ -184,10 +188,8 @@ class LivewireIndexTableTest extends TestCase
         $this->assertStringNotContainsString('Hidden Draft', $html);
     }
 
-    public function test_flux_view_and_custom_cell_partial_render_correctly(): void
+    public function test_a_custom_cell_partial_is_used(): void
     {
-        config()->set('blue-admin.flux', true);
-
         $tempViewDir = sys_get_temp_dir().'/blueadmin_test_views_'.uniqid();
         mkdir($tempViewDir.'/admin/livewirearticles', 0777, true);
         file_put_contents(
@@ -210,6 +212,127 @@ class LivewireIndexTableTest extends TestCase
             @rmdir($tempViewDir);
         }
     }
+
+    public function test_columns_outside_the_database_are_shown_but_not_sortable_or_searchable(): void
+    {
+        $author = LivewireAuthor::create(['name' => 'Alice']);
+        LivewireArticle::create(['title' => 'Extra', 'author_id' => $author->id, 'meta' => ['ünit' => 'a/b']]);
+
+        $columns = (new AccessorBlueAdminConfig)->getLivewireIndexColumns();
+        $flags = array_map(fn (array $column): array => [$column['sortable'], $column['searchable']], $columns);
+
+        $this->assertSame([
+            'title' => [true, true],
+            'shout' => [false, false],
+            'badge' => [false, false],
+            'meta' => [true, true],
+            'author.name' => [false, true],
+            'author.shout' => [false, false],
+            'nobody.name' => [false, false],
+        ], $flags);
+
+        Livewire::test(IndexTable::class, ['configClass' => AccessorBlueAdminConfig::class])
+            ->set('search', 'x')
+            ->assertSee('EXTRA!')
+            ->assertSee('ALICE!')
+            ->assertSee('{"ünit":"a/b"}')
+            ->assertSeeHtml('<b>badge</b>')
+            ->set('sortBy', 'shout')
+            ->assertSee('EXTRA!');
+    }
+
+    public function test_an_explicit_sortable_wins(): void
+    {
+        $quiet = LivewireAuthor::create(['name' => 'Alice']);
+        $busy = LivewireAuthor::create(['name' => 'Bob']);
+        LivewireArticle::create(['title' => 'One', 'author_id' => $busy->id]);
+
+        $component = Livewire::test(IndexTable::class, ['configClass' => CountingBlueAdminConfig::class])
+            ->call('sort', 'articles_count')
+            ->call('sort', 'articles_count');
+
+        $this->assertSame([$busy->id, $quiet->id], $component->viewData('models')->pluck('id')->all());
+    }
+
+    public function test_records_with_equal_values_appear_once_across_pages(): void
+    {
+        $lastId = 0;
+
+        foreach (range(1, 30) as $number) {
+            $lastId = LivewireArticle::create(['title' => 'Same'])->id;
+        }
+
+        $component = Livewire::test(IndexTable::class, ['configClass' => AccessorBlueAdminConfig::class]);
+        $firstPage = $component->viewData('models')->pluck('id');
+        $secondPage = $component->call('gotoPage', 2)->viewData('models')->pluck('id');
+
+        $this->assertSame(range(1, $lastId), $firstPage->concat($secondPage)->all());
+        $this->assertStringContainsString('"livewire_articles"."id" asc', $this->indexSql());
+    }
+
+    public function test_every_resource_uses_the_paginated_index(): void
+    {
+        $this->get(route('admin.accessorarticles.index'))
+            ->assertOk()
+            ->assertSeeLivewire('ba-index-table')
+            ->assertViewMissing('models');
+    }
+
+    public function test_a_custom_index_view_still_receives_the_models(): void
+    {
+        LivewireArticle::create(['title' => 'Custom']);
+        View::addLocation(__DIR__.'/views');
+
+        $this->get(route('admin.accessorarticles.index'))
+            ->assertOk()
+            ->assertViewIs('admin.livewirearticles.index')
+            ->assertViewHas('models', fn ($models): bool => $models->count() === 1);
+    }
+
+    private function indexSql(): string
+    {
+        DB::enableQueryLog();
+        Livewire::test(IndexTable::class, ['configClass' => AccessorBlueAdminConfig::class]);
+
+        return collect(DB::getQueryLog())->pluck('query')->implode("\n");
+    }
+}
+
+class AccessorBlueAdminConfig extends BlueAdminModel
+{
+    public $CLASS = LivewireArticle::class;
+
+    public $name_to_use = 'Articles';
+
+    public $use_ajax_index = true;
+
+    public $index_load = ['author'];
+
+    public $indexTableColumns = ['title', 'shout', 'badge', 'meta', 'author.name', 'author.shout', 'nobody.name'];
+}
+
+class CountingBlueAdminConfig extends BlueAdminModel
+{
+    public $CLASS = LivewireAuthor::class;
+
+    public $name_to_use = 'Authors';
+
+    public $title_field = 'name';
+
+    public $indexTableColumns = [
+        'title' => 'Name',
+        'articles_count' => ['label' => 'Articles', 'sortable' => true, 'searchable' => false],
+    ];
+
+    public function indexQuery(Builder $query): Builder
+    {
+        return $query->withCount('articles');
+    }
+}
+
+class AccessorArticleController extends AdminController
+{
+    public const CONFIG = AccessorBlueAdminConfig::class;
 }
 
 class LivewireTestUser extends Authenticatable
@@ -228,6 +351,16 @@ class LivewireAuthor extends Model
     protected $table = 'livewire_authors';
 
     protected $guarded = [];
+
+    public function getShoutAttribute(): string
+    {
+        return strtoupper($this->name).'!';
+    }
+
+    public function articles(): HasMany
+    {
+        return $this->hasMany(LivewireArticle::class, 'author_id');
+    }
 }
 
 class LivewireArticle extends Model
@@ -238,11 +371,22 @@ class LivewireArticle extends Model
 
     protected $casts = [
         'is_published' => 'boolean',
+        'meta' => 'array',
     ];
 
     public function author(): BelongsTo
     {
         return $this->belongsTo(LivewireAuthor::class, 'author_id');
+    }
+
+    public function getShoutAttribute(): string
+    {
+        return strtoupper($this->title).'!';
+    }
+
+    public function getBadgeAttribute(): HtmlString
+    {
+        return new HtmlString('<b>badge</b>');
     }
 }
 

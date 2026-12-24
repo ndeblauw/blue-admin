@@ -55,25 +55,20 @@
                     @if ($rowView)
                         @include($rowView, ['model' => $model, 'config' => $config, 'hasForm' => $hasForm])
                     @else
-                        <flux:table.row :key="$model->getKey()" class="hover:bg-zinc-50">
+                        <flux:table.row :key="$model->getKey()" class="hover:bg-zinc-50 dark:hover:bg-white/5">
                             @foreach ($columns as $columnKey => $column)
                                 <flux:table.cell :variant="$loop->first ? 'strong' : null">
                                     @if ($column['resolved_cell_view'])
                                         @include($column['resolved_cell_view'], ['model' => $model, 'config' => $config])
                                     @else
-                                        @php $value = data_get($model, $columnKey); @endphp
-                                        @if (is_bool($value))
-                                            {{ $value ? __('Yes') : __('No') }}
-                                        @else
-                                            {{ $value }}
-                                        @endif
+                                        {{ \Ndeblauw\BlueAdmin\Support\DisplayValue::for(data_get($model, $columnKey)) }}
                                     @endif
                                 </flux:table.cell>
                             @endforeach
                             <flux:table.cell align="end" class="font-medium">
-                                <a href="{{ $config->getShowUrl($model->getKey()) }}" class="text-indigo-600 hover:text-indigo-900 @if ($hasForm) mr-4 @endif">Details</a>
+                                <flux:link :href="$config->getShowUrl($model->getKey())" variant="subtle">{{ __('Details') }}</flux:link>
                                 @if ($hasForm)
-                                    <a href="{{ $config->getEditUrl($model->getKey()) }}" class="text-indigo-600 hover:text-indigo-900">Edit</a>
+                                    <flux:link :href="$config->getEditUrl($model->getKey())" class="ms-4">{{ __('Edit') }}</flux:link>
                                 @endif
                             </flux:table.cell>
                         </flux:table.row>
