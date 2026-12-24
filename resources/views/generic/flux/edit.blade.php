@@ -1,7 +1,5 @@
 <x-ba-admin-layout title="Edit {{$config->name_to_use}} {{$model->id}}" :showTitle="false">
 
-    @if($errors->count() > 0) @ray($errors) @endif
-
     <form role="form" action="{{ $config->getUpdateUrl($model->getKey()) }}" method="POST" enctype="multipart/form-data" class="mt-4">
 
         @csrf

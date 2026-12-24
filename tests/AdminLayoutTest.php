@@ -69,7 +69,7 @@ class AdminLayoutTest extends TestCase
 
         $html = $this->visit('admin/orders');
 
-        $sidebar = $html->querySelector('body > [data-flux-sidebar]');
+        $sidebar = $html->querySelector('[data-layout] > [data-flux-sidebar]');
         $this->assertSame($navigation === 'header', $sidebar->classList->contains('lg:hidden'));
         $this->assertSame($navigation === 'header' ? 1 : 0, $html->querySelectorAll('[data-main-bar]')->length);
 
@@ -80,7 +80,7 @@ class AdminLayoutTest extends TestCase
             $this->assertSame($navigation === 'header', $html->querySelector('[data-flux-main]')->contains($secondBar));
         }
 
-        $this->assertSame($inset, $html->querySelector('body > [data-flux-main]')->hasAttribute('data-flux-main-inset'));
+        $this->assertSame($inset, $html->querySelector('[data-layout] > [data-flux-main]')->hasAttribute('data-flux-main-inset'));
 
         $drawerMenus = $html->querySelectorAll('[data-flux-sidebar] [data-flux-sidebar-nav]:not(.max-lg\:hidden)');
         $this->assertSame(1, $drawerMenus->length);
@@ -90,6 +90,14 @@ class AdminLayoutTest extends TestCase
         $this->assertSame(1, $html->querySelectorAll('[data-flux-breadcrumbs]')->length);
         $this->assertSame(1, $html->querySelectorAll('form[action$="/logout"]')->length);
         $this->assertNotNull($html->querySelector('header [data-flux-sidebar-toggle]'));
+    }
+
+    public function test_elements_that_scripts_add_to_the_body_stay_out_of_the_page_grid(): void
+    {
+        $grid = $this->visit('admin')->querySelector('[data-flux-main]')->parentElement;
+
+        $this->assertNotSame('BODY', $grid->tagName);
+        $this->assertSame('BODY', $grid->parentElement->tagName);
     }
 
     public function test_an_unknown_navigation_value_falls_back_to_the_sidebar(): void

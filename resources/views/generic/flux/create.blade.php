@@ -1,6 +1,5 @@
 <x-ba-admin-layout>
 
-    @if($errors->count() > 0) @ray($errors) @endif
     @php if(!isset($model)) { $model = null; } @endphp
 
     <form role="form" action="{{ $config->getStoreUrl() }}" method="POST" enctype="multipart/form-data">

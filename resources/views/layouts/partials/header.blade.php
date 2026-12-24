@@ -18,7 +18,7 @@
                             @elseif($page->type === 'header')
                                 <flux:menu.heading>{{ $page->title }}</flux:menu.heading>
                             @elseif($page->type === 'link')
-                                <flux:navmenu.item :href="$page->url" :current="$page->active" class="data-current:text-(--color-accent-content)">{{ $page->title }}</flux:navmenu.item>
+                                <flux:navmenu.item :href="$page->url" :current="$page->active" class="data-current:bg-zinc-100">{{ $page->title }}</flux:navmenu.item>
                             @endif
                         @endforeach
                     </flux:navmenu>

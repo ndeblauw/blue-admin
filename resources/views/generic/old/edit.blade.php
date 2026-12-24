@@ -1,9 +1,5 @@
 <x-ba-admin-layout>
 
-    @if($errors)
-        @ray($errors)
-    @endif
-
     <form role="form" action="{{ $config->getUpdateUrl($model->getKey()) }}" method="POST" enctype="multipart/form-data">
 
         @csrf
