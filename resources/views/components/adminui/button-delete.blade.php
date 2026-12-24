@@ -5,6 +5,7 @@
             variant="ghost"
             icon="trash"
             size="sm"
+            class="cursor-pointer"
             :aria-label="$buttonText"
             x-ref="delete"
             x-on:click="confirming = true; $nextTick(() => $refs.no.focus({ preventScroll: true }))"
