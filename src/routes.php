@@ -4,14 +4,17 @@ use Illuminate\Support\Facades\Route;
 use Ndeblauw\BlueAdmin\BlueAdminController;
 
 Route::middleware('web')->group( function() {
-    // Filepond routes
-    Route::prefix('blueadmin/filepond')->group(function () {
-        Route::post('/', [Ndeblauw\BlueAdmin\Http\Controllers\FilepondController::class, 'upload'])->name('filepond.upload');
-        Route::delete('/', [Ndeblauw\BlueAdmin\Http\Controllers\FilepondController::class, 'delete'])->name('filepond.delete');
+    // Uploads need a login, but not admin rights: apps also use the upload fields on other pages.
+    Route::middleware(config('blue-admin.upload_middleware', ['auth']))->group(function () {
+        // Filepond routes
+        Route::prefix('blueadmin/filepond')->group(function () {
+            Route::post('/', [Ndeblauw\BlueAdmin\Http\Controllers\FilepondController::class, 'upload'])->name('filepond.upload');
+            Route::delete('/', [Ndeblauw\BlueAdmin\Http\Controllers\FilepondController::class, 'delete'])->name('filepond.delete');
+        });
+
+        // Tinymce image upload
+        Route::post('blueadmin/tinymce/upload', Ndeblauw\BlueAdmin\Http\Controllers\TinymceImageUploadController::class)->name('tinymce.upload');
     });
-    
-    // Tinymce image upload
-    Route::post('blueadmin/tinymce/upload', Ndeblauw\BlueAdmin\Http\Controllers\TinymceImageUploadController::class)->name('tinymce.upload');
 
     // Login-as needs a middleware that checks the signed-in user may impersonate. The
     // middleware of the data routes is not used as a fallback: being allowed to read

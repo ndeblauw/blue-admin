@@ -20,6 +20,9 @@ return [
 
     // Middleware for the package routes that serve admin data, e.g. ['web', 'auth', 'is.admin']
     'route_middleware' => ['web', 'auth'],
+    // Middleware for the upload routes, added after 'web'. Extend it when a login check needs
+    // other middleware first, e.g. ['tenant', 'auth']
+    'upload_middleware' => ['auth'],
     // Optional middleware override for starting login-as. Defaults to first available
     // alias among isAdmin, is_admin, and can_login_as.
     'login_as_route_middleware' => null,

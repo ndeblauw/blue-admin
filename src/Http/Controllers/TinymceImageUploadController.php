@@ -9,9 +9,9 @@ class TinymceImageUploadController extends Controller
 {
     public function __invoke(Request $request)
     {
-        $filename = $request->file('file')->getClientOriginalName();
+        $request->validate(['file' => ['required', 'image']]);
 
-        $path = $request->file('file')->storeAs('tinymce_uploads', $filename, 'public');
+        $path = $request->file('file')->store('tinymce_uploads', 'public');
 
         return response()->json(['location'=>"/storage/$path"]);
     }
