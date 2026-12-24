@@ -49,4 +49,9 @@ jobs:
                   composer require --dev "orchestra/testbench:${{ matrix.testbench }}" "orchestra/testbench-dusk:${{ matrix.testbench }}" --no-interaction --no-update
                   composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-audit --no-security-blocking
             - name: Execute tests
-              run: vendor/bin/phpunit
+              run: vendor/bin/phpunit --testsuite package
+            - name: Execute browser tests
+              if: matrix.php == '8.5' && matrix.laravel == '13.*'
+              run: |
+                  vendor/bin/testbench-dusk dusk:chrome-driver --detect
+                  vendor/bin/phpunit --testsuite browser

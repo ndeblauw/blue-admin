@@ -1,0 +1,86 @@
+<?php
+
+namespace Ndeblauw\BlueAdmin\Tests\Browser;
+
+use Flux\FluxServiceProvider;
+use FluxPro\FluxProServiceProvider;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\View;
+use Laravel\Dusk\Browser;
+use Livewire\LivewireServiceProvider;
+use Ndeblauw\BlueAdmin\BlueAdminServiceProvider;
+use Ndeblauw\BlueAdmin\Tests\Browser\Fixtures\DemoRecord;
+use Orchestra\Testbench\Dusk\Options;
+use Orchestra\Testbench\Dusk\TestCase;
+
+abstract class DuskTestCase extends TestCase
+{
+    protected static $baseServePort = 8117;
+
+    public static function setUpBeforeClass(): void
+    {
+        Options::withoutUI();
+
+        parent::setUpBeforeClass();
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        @unlink($this->submittedPath());
+    }
+
+    protected function getPackageProviders($app)
+    {
+        return [
+            FluxServiceProvider::class,
+            FluxProServiceProvider::class,
+            LivewireServiceProvider::class,
+            BlueAdminServiceProvider::class,
+        ];
+    }
+
+    protected function getEnvironmentSetUp($app): void
+    {
+        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('b', 32)));
+        $app['config']->set('app.debug', true);
+        $app['config']->set('session.driver', 'file');
+    }
+
+    protected function defineWebRoutes($router): void
+    {
+        View::addNamespace('demo', __DIR__.'/views');
+        Blade::anonymousComponentPath(__DIR__.'/views', 'demo');
+
+        $router->get('demo/create', fn () => view('demo::form', ['record' => null]));
+        $router->get('demo/1/edit', fn () => view('demo::form', ['record' => DemoRecord::filled()]));
+
+        $router->post('demo', function (Request $request) {
+            if ($request->query('fail')) {
+                return back()->withInput()->withErrors(['title' => 'This title is not allowed.']);
+            }
+
+            // Laravel turns empty strings into null, so read what the browser really sent.
+            $submitted = $_POST;
+            unset($submitted['_token']);
+            file_put_contents($this->submittedPath(), json_encode($submitted));
+
+            return 'Saved';
+        });
+    }
+
+    /** @return array<string, mixed> */
+    protected function submit(Browser $browser): array
+    {
+        $browser->click('@save')->waitForText('Saved');
+
+        return json_decode(file_get_contents($this->submittedPath()), true);
+    }
+
+    protected function submittedPath(): string
+    {
+        return sys_get_temp_dir().'/blue-admin-demo-submitted.json';
+    }
+}

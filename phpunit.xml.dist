@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="vendor/autoload.php" colors="true">
+<phpunit bootstrap="vendor/autoload.php" colors="true" defaultTestSuite="package">
     <testsuites>
-        <testsuite name="blue-admin">
+        <testsuite name="package">
             <directory>tests</directory>
+            <exclude>tests/Browser</exclude>
+        </testsuite>
+        <testsuite name="browser">
+            <directory>tests/Browser</directory>
         </testsuite>
     </testsuites>
 </phpunit>
