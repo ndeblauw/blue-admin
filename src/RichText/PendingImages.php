@@ -21,6 +21,18 @@ class PendingImages
         return $uuid;
     }
 
+    /** @param string $name The name or address that the image came from. */
+    public function storeContent(string $content, string $name): string
+    {
+        $uuid = (string) Str::uuid();
+        $name = Str::limit(Str::slug(pathinfo((string) parse_url($name, PHP_URL_PATH), PATHINFO_FILENAME)), 80, '') ?: 'image';
+        $extension = image_type_to_extension(getimagesizefromstring($content)[2]);
+
+        $this->disk()->put("{$this->folder($uuid)}/{$name}{$extension}", $content);
+
+        return $uuid;
+    }
+
     /** The path on the disk, or null when there is no such image. */
     public function path(string $uuid): ?string
     {

@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Ndeblauw\BlueAdmin\Livewire\IndexTable;
+use Ndeblauw\BlueAdmin\Console\CheckRichText;
+use Ndeblauw\BlueAdmin\Console\ImportRichText;
 use Ndeblauw\BlueAdmin\Livewire\RteEditor;
 
 class BlueAdminServiceProvider extends ServiceProvider
@@ -100,8 +102,7 @@ class BlueAdminServiceProvider extends ServiceProvider
                 __DIR__.'/../resources/lang' => resource_path('lang/vendor/blue-admin'),
             ], 'lang');*/
 
-            // Registering package commands.
-            // $this->commands([]);
+            $this->commands([CheckRichText::class, ImportRichText::class]);
         }
     }
 

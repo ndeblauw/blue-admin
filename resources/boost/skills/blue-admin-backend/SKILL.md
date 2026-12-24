@@ -306,18 +306,35 @@ A single-line text input. `type` parameter to override HTML input type (default:
 
 #### `<x-ba-textarea />`
 
-Multi-line text input. Has optional RTE (rich text editor via Livewire).
+Multi-line text input, or the Flux rich text editor with `rte`.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `rows` | int | `6` | Number of visible rows |
-| `rte` | bool | `false` | Enable rich text editor (TinyMCE-based Livewire component) |
+| `rte` | bool | `false` | Use the rich text editor |
 | `h2h3` | bool | `false` | Restrict RTE headings to h2/h3 only |
 
 ```blade
 <x-ba-textarea name="description_nl" label="Omschrijving" rte />
 <x-ba-textarea name="bio_en" label="Bio" rows="4" />
 ```
+
+A `rte` field stores HTML, unless the model has the trait `HasRichText`. Then it stores markdown, and the editor can add images. The images are attached to the record when it is saved.
+
+```php
+class Post extends Model implements HasMedia
+{
+    use HasRichText;
+
+    protected array $richText = ['body'];
+}
+```
+
+- Show the text with `{{ $post->richText('body') }}`: it is safe HTML, so do not use `{!! !!}` or a markdown parser on the column.
+- The app needs the `media` table of `spatie/laravel-medialibrary`.
+- The generic pages convert the text. In your own controller, call `$post->fillRichText('body', $html)->save()` and then `$post->syncRichTextMedia()`.
+- The validation rule `max` counts the HTML of the editor, not the markdown.
+- Existing HTML: run `blue-admin:check-rich-text`, then `blue-admin:import-rich-text` into a new column.
 
 #### `<x-ba-boolean />`
 
@@ -445,14 +462,6 @@ Foreign key select for `belongsTo` relationships. Appends `_id` to the name auto
 ```blade
 {{-- name becomes 'collaborator_id' automatically --}}
 <x-ba-belongsto name="collaborator" label="Lesgever" source="CollaboratorOptions" />
-```
-
-#### `<x-ba-tinymceimage />`
-
-Inline image upload for TinyMCE (separate from the `rte` textarea, used for standalone image insertion).
-
-```blade
-<x-ba-tinymceimage name="header_image" label="Header Afbeelding" />
 ```
 
 #### `<x-ba-hidden />`

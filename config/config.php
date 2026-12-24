@@ -26,11 +26,6 @@ return [
     // Only needed for menu icons that start with 'fa-'. Set to null to load no kit
     'fontawesomekit_url' => 'https://kit.fontawesome.com/2d1659a0a3.js',
 
-    'ckeditor' => true,
-
-    // Selects the rich text editor: true for the Flux editor, false for CKEditor or TinyMCE (see 'ckeditor')
-    'flux' => false,
-
     'font' => [
         'include' => 'https://fonts.bunny.net/css?family=sofia-sans',
         'family' => 'Sofia Sans',
@@ -45,6 +40,7 @@ return [
     // Login-as is disabled in production unless explicitly enabled.
     'login_as_enabled_in_production' => false,
 
+    // Also holds the images of the rich text editor until the record is saved
     'filepond_temporary_files_disk' => 'local',
     'filepond_temporary_files_path' => 'filepond',
 

@@ -25,12 +25,15 @@ All notable changes to `blue-admin` will be documented in this file
 - The create and edit forms have their title in the header of the card. The edit form shows the name of the record, with its key above it.
 - Hide the breadcrumbs of your own page with `<x-ba-admin-layout :show-breadcrumbs="false">`.
 - The show page displays enums and arrays, and works for a user model without `isAdmin()`.
-- The config key `flux` now only selects the rich text editor.
+- Breaking: `<x-ba-textarea rte>` always uses the Flux editor. CKEditor and TinyMCE are gone, and the config keys `ckeditor` and `flux` are ignored. A field that is not edited posts the same HTML as before. An edit keeps images, figures, embedded media, tables, alignment and links, but drops other classes, inline styles and `div` elements.
+- Breaking: `<x-ba-tinymceimage>` and its upload route are removed. Use `<x-ba-textarea rte>` on a rich text field, see below.
+- Store rich text as markdown with the trait `HasRichText`. The generic pages convert the text when a record is saved, and `$model->richText('body')` returns safe HTML. Images are added with a button, paste or drop, and become media of the record in the collection `rich-text`. Your model needs `implements HasMedia`, and your app the `media` table of `spatie/laravel-medialibrary`. Markdown has no underline, alignment, colours or merged cells, so those fields do not offer them.
+- `php artisan blue-admin:check-rich-text` lists the records that would lose content as markdown. `php artisan blue-admin:import-rich-text` converts HTML from one column to markdown in another, and can download the images with `--images`.
 - Menu items with a `permission` are now also hidden inside submenus, and the most specific matching link is the active one.
 - Breadcrumbs use the `title_field` of the config class and no longer fail on a missing record.
 
-- Security: the Filepond and TinyMCE upload routes now need a login (#37, #38). Set `upload_middleware` in the config when the login check needs other middleware first, for example in a multi-tenant app.
-- Security: TinyMCE uploads must be images and are stored under a generated filename (#37).
+- Security: the upload routes now need a login (#37, #38). Set `upload_middleware` in the config when the login check needs other middleware first, for example in a multi-tenant app.
+- Security: images for rich text must be JPEG, PNG, GIF or WebP files (#37).
 
 - Add a paginated Livewire index table. Its search is meant for MySQL and SQLite; on PostgreSQL, set `searchable` to false for columns that are not text.
 - Upgrade note: with `use_model_policies` enabled, `policyCheck()` now also enforces policies that Laravel resolves through the Gate (`Gate::policy()`, `#[UsePolicy]`, policy name guessing), not only `app/Policies/{Model}Policy.php`. Such policies were skipped before and can now return a 403.
