@@ -55,7 +55,7 @@
                     @if ($rowView)
                         @include($rowView, ['model' => $model, 'config' => $config, 'hasForm' => $hasForm])
                     @else
-                        <flux:table.row :key="$model->getKey()" class="hover:bg-zinc-50 dark:hover:bg-white/5">
+                        <flux:table.row :key="$model->getKey()" class="hover:bg-zinc-100 dark:hover:bg-white/5">
                             @foreach ($columns as $columnKey => $column)
                                 <flux:table.cell :variant="$loop->first ? 'strong' : null">
                                     @if ($column['resolved_cell_view'])

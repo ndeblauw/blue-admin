@@ -5,7 +5,7 @@ All notable changes to `blue-admin` will be documented in this file
 ## Unreleased (2.0)
 
 - Breaking: requires PHP 8.4, Laravel 12 or 13, Livewire 3.8 or 4, and a Flux Pro licence. Other apps stay on the `v1.x` branch.
-- Breaking: the layout is rebuilt with Flux. Choose one of eight layouts with `layout.navigation` (`sidebar` or `header`), `layout.secondary` and `layout.inset` in the config.
+- Breaking: the layout is rebuilt with Flux. Choose one of eight layouts with `layout.navigation` (`sidebar` or `header`), `layout.secondary` and `layout.inset` in the config. The navigation is white and the content area has the lightest shade of `theme.base`.
 - Set the colours of the admin with `theme.base` and `theme.accent` in the config. A menu item, group or header can set its own `accent`: its pages and everything below it use that colour. The `color` key of 1.x menus is not used.
 - Breaking: `fluxmenu` is replaced by `menu`, which now also takes `['separator' => true]`, links with a query string and external links. Menu icons are Heroicon names; `fa-*` names keep working.
 - Breaking: the config keys `vite`, `livewire_v3`, `livewire_v4`, `flux-layout` and `flux-version` are gone. Set `assets` to the Vite entry points of the admin.

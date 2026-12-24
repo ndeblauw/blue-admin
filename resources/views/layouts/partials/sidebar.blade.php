@@ -1,6 +1,6 @@
 @php($showsSameMenuEverywhere = $drawerOnly || $items == $mobileItems)
 
-<flux:sidebar sticky collapsible="mobile" @class(['bg-zinc-50 border-zinc-200', $inset ? 'max-lg:border-e' : 'border-e', 'lg:hidden' => $drawerOnly])>
+<flux:sidebar sticky collapsible="mobile" @class(['bg-white border-zinc-200', $inset ? 'max-lg:border-e' : 'border-e', 'lg:hidden' => $drawerOnly])>
     <flux:sidebar.header>
         @include('BlueAdminLayouts::partials.brand')
         <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />

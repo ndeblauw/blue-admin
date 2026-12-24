@@ -1,4 +1,4 @@
-<flux:header @class(['bg-zinc-50 max-lg:border-b border-zinc-200', 'lg:hidden' => ! $items, 'border-b' => $items && ! $inset])>
+<flux:header @class(['bg-white max-lg:border-b border-zinc-200', 'lg:hidden' => ! $items, 'border-b' => $items && ! $inset])>
     <flux:sidebar.toggle class="me-2 lg:hidden" icon="bars-2" inset="left" />
     <div class="lg:hidden">
         @include('BlueAdminLayouts::partials.brand')

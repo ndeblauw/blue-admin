@@ -51,7 +51,7 @@
 
     @stack('blueadmin_header')
 </head>
-<body @class(['antialiased', $inset ? 'bg-zinc-50' : 'bg-white'])>
+<body @class(['antialiased', $inset ? 'bg-white' : 'bg-zinc-50'])>
     <flux:accent :color="$accent" class="min-h-dvh" data-layout>
         {{-- Flux turns this element into a grid and places its direct children by their order. It is not the body,
              because scripts such as TinyMCE add elements to the body that would become part of the grid. --}}
@@ -63,7 +63,7 @@
             @include('BlueAdminLayouts::partials.second-header', ['items' => $secondItems])
         @endif
 
-        <flux:main container :inset="$inset" @class(['lg:mt-0' => $inset && ($hasHeader || $secondItems), 'lg:ms-0' => $inset && ! $hasHeader])>
+        <flux:main container :inset="$inset" @class(['bg-zinc-50' => $inset, 'lg:mt-0' => $inset && ($hasHeader || $secondItems), 'lg:ms-0' => $inset && ! $hasHeader])>
             @if(session()->has('loginas') && auth()->check())
                 <flux:callout variant="warning" icon="exclamation-triangle" class="mb-6" inline>
                     <flux:callout.heading>You are impersonating another user ({{ auth()->user()->name }}). Don't forget to stop when you are ready!</flux:callout.heading>

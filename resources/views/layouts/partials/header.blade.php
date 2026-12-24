@@ -1,6 +1,6 @@
 @use('Ndeblauw\BlueAdmin\View\Components\Adminui\Icon')
 
-<flux:header :container="! $inset" @class(['bg-zinc-50', 'border-b border-zinc-200' => ! $inset])>
+<flux:header :container="! $inset" @class(['bg-white', 'border-b border-zinc-200' => ! $inset])>
     <flux:sidebar.toggle class="me-2 lg:hidden" icon="bars-2" inset="left" />
 
     @include('BlueAdminLayouts::partials.brand')

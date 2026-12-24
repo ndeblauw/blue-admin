@@ -6,7 +6,7 @@ return [
         'navigation' => 'sidebar',
         // Show the pages of the active group in a second bar
         'secondary' => false,
-        // Show the content in a raised panel on a grey background
+        // Show the content in a raised panel on a white background
         'inset' => false,
         // Where the labels of form fields go: 'left' or 'top'. On a phone they are always on top
         'labels' => 'left',
