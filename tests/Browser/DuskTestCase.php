@@ -8,8 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Laravel\Dusk\Browser;
+use Livewire\Livewire;
 use Livewire\LivewireServiceProvider;
 use Ndeblauw\BlueAdmin\BlueAdminServiceProvider;
+use Ndeblauw\BlueAdmin\Tests\Browser\Fixtures\DeleteList;
 use Ndeblauw\BlueAdmin\Tests\Browser\Fixtures\DemoRecord;
 use Orchestra\Testbench\Dusk\Options;
 use Orchestra\Testbench\Dusk\TestCase;
@@ -58,6 +60,8 @@ abstract class DuskTestCase extends TestCase
         $router->get('demo/1/edit', fn () => view('demo::form', ['record' => DemoRecord::filled()]));
 
         $router->get('demo/delete', fn () => view('demo::delete'));
+        Livewire::component('demo-delete-list', DeleteList::class);
+        $router->get('demo/delete-list', fn () => Blade::render('<x-demo::layout><livewire:demo-delete-list /></x-demo::layout>'));
         $router->delete('demo/{id}', function (string $id) {
             file_put_contents($this->submittedPath(), json_encode($id));
 

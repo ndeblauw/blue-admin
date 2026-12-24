@@ -80,7 +80,7 @@ abstract class Component extends BaseComponent
     {
         $value = $this->selectedValue();
 
-        return $value !== null && $option == $value;
+        return $value === null ? $option === '' : $option == $value;
     }
 
     /**

@@ -5,7 +5,7 @@
         :name="$name"
         :id="$id"
         :placeholder="$placeholder"
-        :value="old($name, $value)"
+        :value="$selectedValue()"
         :required="(bool) $required"
         :disabled="(bool) $disabled"
     />

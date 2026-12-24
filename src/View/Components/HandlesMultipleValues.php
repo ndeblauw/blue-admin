@@ -12,9 +12,9 @@ trait HandlesMultipleValues
     {
         $values = $this->values;
 
-        // Browsers do not post an empty list, so a list missing from the old input was cleared.
-        if (! $this->disabled && request()->hasSession() && request()->session()->hasOldInput()) {
-            $values = old($this->name, []);
+        // Browsers do not post an empty list. The marker of the generic form tells a cleared list from old input of another form.
+        if (! $this->disabled) {
+            $values = old($this->name, old('_blueadmin_form') ? [] : $values);
         }
 
         return $this->filledValues($values);

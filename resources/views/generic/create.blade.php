@@ -2,6 +2,7 @@
 <x-ba-admin-layout :title="__('Create').' '.$config->name_to_use">
     <form action="{{ $config->getStoreUrl() }}" method="POST" enctype="multipart/form-data">
         @csrf
+        <input type="hidden" name="_blueadmin_form" value="1">
 
         <flux:card>
             @includeFirst([$config->pathforAdminViews().'._form', 'BlueAdminGeneric::_form_not_found'], ['ba_form_create' => true])

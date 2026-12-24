@@ -134,6 +134,7 @@ class GenericPagesTest extends TestCase
         $this->assertCount(1, $html->querySelectorAll('#formButton'));
         $this->assertSame('submit', $html->querySelector('form button#formButton')->getAttribute('type'));
         $this->assertCount(1, $html->querySelectorAll('#formButtonHelpText'));
+        $this->assertNotNull($html->querySelector('[data-flux-main] form input[name="_blueadmin_form"]'));
         $this->assertNotNull($html->querySelector('[data-flux-main] form a[href="'.route('admin.genericrecords.index').'"]'));
     }
 

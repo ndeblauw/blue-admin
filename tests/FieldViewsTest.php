@@ -124,11 +124,40 @@ class FieldViewsTest extends TestCase
     {
         View::share('demoOptions', [1 => 'One', 2 => 'Two', 3 => 'Three']);
         $record = $this->recordWithTags(1, 3);
-        $old = ['title' => 'x'];
+        $old = ['title' => 'x', '_blueadmin_form' => '1'];
 
         $this->assertSame(['1', '3'], $this->values($this->field("<x-{$tag} name=\"tags\" :options=\"\$demoOptions\" />", $record), $selected));
         $this->assertSame([], $this->values($this->field("<x-{$tag} name=\"tags\" :options=\"\$demoOptions\" />", $record, $old), $selected));
         $this->assertSame(['1', '3'], $this->values($this->field("<x-{$tag} name=\"tags\" :options=\"\$demoOptions\" disabled />", $record, $old), $selected));
+    }
+
+    #[DataProvider('multiValueFields')]
+    public function test_old_input_of_another_form_does_not_clear_the_values(string $tag, string $selected): void
+    {
+        View::share('demoOptions', [1 => 'One', 3 => 'Three']);
+
+        $html = $this->field("<x-{$tag} name=\"tags\" :options=\"\$demoOptions\" />", $this->recordWithTags(1, 3), ['publish_note' => 'x']);
+
+        $this->assertSame(['1', '3'], $this->values($html, $selected));
+    }
+
+    public function test_a_text_field_shows_a_boolean_as_a_number(): void
+    {
+        $html = $this->field('<x-ba-text name="active" />', new FieldRecord(['active' => true]));
+
+        $this->assertSame(['1'], $this->values($html, 'input[name="active"]'));
+    }
+
+    public function test_an_option_without_a_key_is_selected_for_an_empty_value(): void
+    {
+        View::share('demoOptions', ['' => 'None', 1 => 'One']);
+        $record = new FieldRecord(['kind' => null]);
+
+        $select = $this->field('<x-ba-select name="kind" :options="$demoOptions" />', $record);
+        $this->assertSame(['None'], $this->texts($select, 'option[selected]'));
+
+        $radios = $this->field('<x-ba-radiobuttons name="kind" :options="$demoOptions" />', $record);
+        $this->assertSame([''], $this->values($radios, 'ui-radio[checked]'));
     }
 
     #[DataProvider('multiValueFields')]

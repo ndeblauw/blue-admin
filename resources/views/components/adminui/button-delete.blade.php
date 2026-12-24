@@ -1,5 +1,6 @@
 @php($modal = 'delete-'.md5($action))
-<div>
+{{-- The key stops Livewire from reusing the dialog of another record when it reorders a list. --}}
+<div wire:key="{{ $modal }}">
     <flux:modal.trigger :name="$modal">
         <flux:button icon="trash" size="sm">{{ $buttonText }}</flux:button>
     </flux:modal.trigger>

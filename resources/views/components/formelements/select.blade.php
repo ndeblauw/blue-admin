@@ -3,7 +3,7 @@
     <flux:select :name="$name" :id="$id" :class="$size" :required="(bool) $required" :disabled="(bool) $disabled">
         @if($allowNullOption)
             <option value="" @selected($selectedValue() === null)>-</option>
-        @elseif($selectedValue() === null)
+        @elseif($selectedValue() === null && ! array_key_exists('', $optionsWithCurrent()))
             <option value="" hidden selected>---Select---</option>
         @endif
         @foreach($optionsWithCurrent() as $optionValue => $optionLabel)

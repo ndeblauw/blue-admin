@@ -1,6 +1,7 @@
 <x-ba-admin-layout :title="__('Edit').' '.$config->name_to_use.' '.$model->getKey()">
     <form action="{{ $config->getUpdateUrl($model->getKey()) }}" method="POST" enctype="multipart/form-data">
         @csrf
+        <input type="hidden" name="_blueadmin_form" value="1">
         @method('PUT')
 
         <flux:card>

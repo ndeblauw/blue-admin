@@ -18,7 +18,7 @@ return [
 
     'ckeditor' => true,
 
-    // Selects the rich text editor: true for the Flux editor, false for TinyMCE
+    // Selects the rich text editor: true for the Flux editor, false for CKEditor or TinyMCE (see 'ckeditor')
     'flux' => false,
 
     'font' => [
