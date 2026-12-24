@@ -16,7 +16,7 @@
 @endphp
 <x-ba-admin-layout :title="__('Details for').' '.$recordTitle" :showTitle="false">
     <flux:card variant="muted" body="divided">
-        <flux:card.header class="gap-y-1 pt-3.5 pb-4 max-sm:flex max-sm:flex-wrap">
+        <flux:card.header class="gap-y-1 border-accent pt-3.5 pb-4 max-sm:flex max-sm:flex-wrap">
             <div class="flex items-center gap-2">
                 <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Details for') }}</span>
                 {{-- Browsers only offer the clipboard API over https, copying a selected field also works on a local http site. --}}
