@@ -179,6 +179,28 @@ class RichTextCommandsTest extends TestCase
         $this->assertCount(1, ImportedArticle::sole()->getMedia('rich-text'));
     }
 
+    public function test_a_record_that_fails_is_reported_and_left_for_the_next_run(): void
+    {
+        Http::fake(['https://93.184.216.34/a.png' => Http::response($this->png())]);
+        $this->article('<p><img src="https://93.184.216.34/a.png"></p>');
+        $this->article('<p>Fine</p>');
+        config()->set('media-library.path_generator', 'Missing');
+
+        $this->import(['--images' => true])->expectsOutputToContain('1: not imported')->assertFailed();
+
+        $this->assertSame([null, 'Fine'], $this->rows()->pluck('body_md')->all());
+    }
+
+    public function test_an_image_that_is_too_large_is_reported(): void
+    {
+        config()->set('media-library.max_file_size', 10);
+        $this->article('<p>a <img src="data:image/png;base64,'.base64_encode($this->png()).'"></p>');
+
+        $this->import(['--images' => true])->expectsOutputToContain('images: 1 became 0')->assertSuccessful();
+
+        $this->assertSame('a', $this->rows()->sole()->body_md);
+    }
+
     public function test_wrong_arguments_are_refused(): void
     {
         $this->artisan('blue-admin:import-rich-text', ['model' => 'Missing', 'from' => 'body', 'to' => 'body_md'])->assertFailed();
@@ -197,18 +219,22 @@ class RichTextCommandsTest extends TestCase
         $this->check('body_md', ['--markdown' => true])->assertSuccessful();
 
         $this->article('<table><tr><td><h2>Two</h2></td></tr></table>', ['is_hidden' => true]);
-        $this->check('body')->expectsOutputToContain('2: headings: 1 became 0')->assertFailed();
+        $this->check('body')->expectsOutputToContain('2: h2 headings: 1 became 0')->assertFailed();
         $this->assertEquals($before->first(), $this->rows()->first());
     }
 
     public function test_the_comparison_names_what_is_lost(): void
     {
         $losses = (new ContentComparison)->losses(
-            '<h2></h2><p>Some text here</p><a name="x"></a><a href="/a">a</a><img src="/a.png"><iframe src="/b"></iframe>',
-            '<p>Some text</p>a',
+            '<h2></h2><h2>Some text here</h2><a name="x"></a><a href="/a">a</a><img src="/a.png"><iframe src="/b"></iframe><ol><li>b</li></ol>',
+            '<h3>Some text</h3><a href="/b">a</a><ul><li>b</li></ul>',
         );
 
-        $this->assertSame(['text changes at "Some text herea"', 'images: 1 became 0', 'links: 1 became 0', 'embedded media: 1 became 0'], $losses);
+        $this->assertSame([
+            'text changes at "Some text here a b"', 'images: 1 became 0', 'h2 headings: 1 became 0', 'numbered lists: 1 became 0', 'embedded media: 1 became 0', 'link is gone: /a',
+        ], $losses);
+        $this->assertCount(1, (new ContentComparison)->losses('<p>c d</p>', '<p>cd</p>'));
+        $this->assertCount(1, (new ContentComparison)->losses('<pre>c<br>d</pre>', '<pre>cd</pre>'));
         $this->assertSame([], (new ContentComparison)->losses('<p>a&nbsp;b</p>', "<h2>a\nb</h2>"));
     }
 

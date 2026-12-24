@@ -17,8 +17,12 @@ class ContentComparison
 
         $selectors = [
             'images' => 'img',
-            'links' => 'a[href]',
-            'headings' => 'h1, h2, h3, h4, h5, h6',
+            ...array_combine(
+                array_map(fn (int $level): string => "h{$level} headings", range(1, 6)),
+                array_map(fn (int $level): string => "h{$level}", range(1, 6)),
+            ),
+            'bullet lists' => 'ul',
+            'numbered lists' => 'ol',
             'list items' => 'li',
             'table rows' => 'tr',
             'embedded media' => 'iframe, video, audio, oembed, embed, object',
@@ -33,6 +37,10 @@ class ContentComparison
             }
         }
 
+        foreach (array_diff($this->addresses($before), $this->addresses($after)) as $address) {
+            $losses[] = "link is gone: {$address}";
+        }
+
         return array_values($losses);
     }
 
@@ -44,26 +52,37 @@ class ContentComparison
             $element->remove();
         }
 
+        $separate = 'br, p, div, h1, h2, h3, h4, h5, h6, li, ul, ol, blockquote, pre, table, tr, td, th, figure, figcaption, hr, dt, dd';
+
+        foreach (iterator_to_array($document->querySelectorAll($separate), false) as $element) {
+            $element->before(' ');
+            $element->after(' ');
+        }
+
         return $document;
+    }
+
+    /** @return array<int, string> */
+    private function addresses(HTMLDocument $document): array
+    {
+        $links = array_filter(iterator_to_array($document->querySelectorAll('a[href]'), false), $this->hasContent(...));
+
+        return array_values(array_unique(array_map(fn (Element $link): string => rawurldecode(trim($link->getAttribute('href'))), $links)));
     }
 
     private function textLoss(HTMLDocument $before, HTMLDocument $after): ?string
     {
         $words = $this->words($before);
-        $textAfter = implode('', $this->words($after));
+        $wordsAfter = $this->words($after);
 
-        if (implode('', $words) === $textAfter) {
+        if ($words === $wordsAfter) {
             return null;
         }
 
-        $position = 0;
-
         foreach ($words as $index => $word) {
-            if (substr($textAfter, $position, strlen($word)) !== $word) {
+            if ($word !== ($wordsAfter[$index] ?? null)) {
                 return 'text changes at "'.implode(' ', array_slice($words, max(0, $index - 2), 6)).'"';
             }
-
-            $position += strlen($word);
         }
 
         return 'text is added at the end';
@@ -75,17 +94,18 @@ class ContentComparison
         return preg_split('/[\s\x{a0}]+/u', $document->body->textContent, flags: PREG_SPLIT_NO_EMPTY);
     }
 
-    /** Empty headings, links and list items are not content. */
     private function count(HTMLDocument $document, string $selector): int
     {
-        $elements = iterator_to_array($document->querySelectorAll($selector), false);
+        return count(array_filter(iterator_to_array($document->querySelectorAll($selector), false), $this->hasContent(...)));
+    }
 
-        return count(array_filter($elements, function (Element $element): bool {
-            if (! in_array($element->localName, ['a', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'], true)) {
-                return true;
-            }
+    /** Empty headings, links and lists are not content. */
+    private function hasContent(Element $element): bool
+    {
+        if (! in_array($element->localName, ['a', 'li', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'], true)) {
+            return true;
+        }
 
-            return $element->querySelector('img') !== null || preg_match('/[^\s\x{a0}]/u', $element->textContent) === 1;
-        }));
+        return $element->querySelector('img') !== null || preg_match('/[^\s\x{a0}]/u', $element->textContent) === 1;
     }
 }

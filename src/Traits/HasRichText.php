@@ -5,6 +5,8 @@ namespace Ndeblauw\BlueAdmin\Traits;
 use Dom\Element;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Ndeblauw\BlueAdmin\RichText\HtmlToMarkdown;
 use Ndeblauw\BlueAdmin\RichText\MarkdownToHtml;
 use Ndeblauw\BlueAdmin\RichText\PendingImages;
@@ -46,12 +48,10 @@ trait HasRichText
     /** Converts HTML from the editor. Call syncRichTextMedia() after saving. */
     public function fillRichText(string $field, ?string $html): static
     {
-        $markdown = $html === null ? null : app(HtmlToMarkdown::class)->convert($html, function (Element $image): ?string {
-            $uuid = strtolower((string) $image->getAttribute('data-media'));
-            $isKnown = $this->richTextMedia($uuid) !== null || app(PendingImages::class)->path($uuid) !== null;
-
-            return $isKnown ? $uuid : null;
-        });
+        $markdown = $html === null ? null : app(HtmlToMarkdown::class)->convert(
+            $html,
+            fn (Element $image): ?string => $this->uuidOfImage($field, $image),
+        );
 
         return $this->setAttribute($field, $markdown);
     }
@@ -59,34 +59,90 @@ trait HasRichText
     /** Attaches new images and deletes the ones that no field uses anymore. */
     public function syncRichTextMedia(): void
     {
-        // A model that was loaded without all fields would seem to use fewer images.
-        $model = array_diff($this->richTextFields(), array_keys($this->getAttributes())) === []
-            ? $this
-            : $this->newQueryWithoutScopes()->findOrFail($this->getKey());
+        $this->getConnection()->transaction($this->attachRichTextMedia(...));
+        $this->cleanUpRichTextMedia();
+    }
 
-        $text = implode("\n", array_map($model->storedRichText(...), $this->richTextFields()));
-        preg_match_all('/\]\(media:([0-9a-f-]{36})/i', $text, $matches);
-        $usedUuids = array_unique(array_map(strtolower(...), $matches[1]));
+    /** Call this in the transaction that saves the record, so a text is never stored without its images. */
+    public function attachRichTextMedia(): void
+    {
         $pendingImages = app(PendingImages::class);
 
-        $this->unsetRelation('media');
+        // Also without images, so a missing table stops the transaction instead of the clean-up after it.
+        $this->load('media');
 
-        foreach ($usedUuids as $uuid) {
+        foreach ($this->usedRichTextUuids() as $uuid) {
             $path = $pendingImages->path($uuid);
 
             if ($path === null || $this->richTextMedia($uuid) !== null) {
                 continue;
             }
 
-            $this->addMediaFromDisk($path, $pendingImages->diskName())->withAttributes(['uuid' => $uuid])->toMediaCollection('rich-text');
-            $pendingImages->forget($uuid);
+            $this->addMediaFromDisk($path, $pendingImages->diskName())
+                ->preservingOriginal()
+                ->withAttributes(['uuid' => $uuid])
+                ->toMediaCollection('rich-text');
         }
 
-        $this->getMedia('rich-text')
-            ->reject(fn (Media $media): bool => in_array(strtolower($media->uuid), $usedUuids, true))
-            ->each->delete();
+        $this->unsetRelation('media');
+    }
+
+    /** Call this after the transaction, because deleted files do not come back when it fails. */
+    public function cleanUpRichTextMedia(): void
+    {
+        $this->getConnection()->transaction(function (): void {
+            // Someone else can have saved the record since this model was loaded.
+            $stored = $this->newQueryWithoutScopes()->lockForUpdate()->find($this->getKey());
+
+            if ($stored === null) {
+                return;
+            }
+
+            $usedUuids = $stored->usedRichTextUuids();
+
+            foreach ($stored->getMedia('rich-text') as $media) {
+                if (! in_array(strtolower($media->uuid), $usedUuids, true)) {
+                    $media->delete();
+
+                    continue;
+                }
+
+                app(PendingImages::class)->forget($media->uuid);
+            }
+        });
 
         $this->unsetRelation('media');
+    }
+
+    /** @return array<int, string> */
+    private function usedRichTextUuids(): array
+    {
+        preg_match_all('/media:([0-9a-f-]{36})/i', implode("\n", array_map($this->storedRichText(...), $this->richTextFields())), $matches);
+
+        return array_values(array_unique(array_map(strtolower(...), $matches[1])));
+    }
+
+    /** Null keeps the address of the image, for example for an image of another record. */
+    private function uuidOfImage(string $field, Element $image): ?string
+    {
+        $uuid = strtolower((string) $image->getAttribute('data-media'));
+
+        if (! Str::isUuid($uuid)) {
+            return null;
+        }
+
+        if ($this->richTextMedia($uuid) !== null || app(PendingImages::class)->path($uuid) !== null) {
+            return $uuid;
+        }
+
+        // The address of an upload stops working once the image is attached to a record.
+        $isUpload = str_contains((string) $image->getAttribute('src'), "rich-text-images/{$uuid}");
+
+        if (! $isUpload && $this->getMediaModel()::query()->where('uuid', $uuid)->exists()) {
+            return null;
+        }
+
+        throw ValidationException::withMessages([$field => __('An image in this text no longer exists. Remove it, or add it again.')]);
     }
 
     /** The stored text itself, because a model can have an accessor that changes it for display. */

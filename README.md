@@ -55,14 +55,6 @@ export default {
 ```
 
 
-When using the Tinymceimage component, don't forget to add `blueadmin/tinymce/upload` to the $except list in the `\App\Http\Middleware\VerifyCsrfToken.php` middleware to make sure the image uploads will happen.
-
-```php
-protected $except = [
-  'blueadmin/tinymce/upload', // add this line
-];
-```
-
 ### Impersonating users
 
 Blue-admin provides protected login-as routes when an admin authorization middleware is available:

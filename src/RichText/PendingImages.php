@@ -21,6 +21,12 @@ class PendingImages
         return $uuid;
     }
 
+    /** The largest image that the media library accepts, and at most 10 MB. */
+    public function maximumBytes(): int
+    {
+        return min(10 * 1024 * 1024, (int) config('media-library.max_file_size', PHP_INT_MAX));
+    }
+
     /** @param string $name The name or address that the image came from. */
     public function storeContent(string $content, string $name): string
     {

@@ -149,6 +149,53 @@ class RichTextModelTest extends TestCase
         $this->assertSame("<p>a</p>\n", $article->richText('body')->toHtml());
     }
 
+    public function test_nothing_is_saved_when_an_image_cannot_be_attached(): void
+    {
+        $uuid = $this->pendingImage();
+        config()->set('media-library.max_file_size', 1);
+
+        $this->post('/admin/richarticles', ['title' => 'A', 'body' => $this->imageHtml($uuid)])->assertServerError();
+
+        $this->assertSame(0, RichArticle::count());
+        $this->assertNotNull(app(PendingImages::class)->path($uuid));
+    }
+
+    public function test_nothing_is_saved_without_a_media_table(): void
+    {
+        Schema::drop('media');
+
+        $this->post('/admin/richarticles', ['title' => 'A', 'body' => '<p>a</p>'])->assertServerError();
+
+        $this->assertSame(0, RichArticle::count());
+    }
+
+    public function test_an_image_that_no_longer_exists_is_refused(): void
+    {
+        $uuid = $this->pendingImage();
+        $url = route('rich-text-images.show', $uuid);
+        $form = ['title' => 'A', 'body' => "<p><img data-media=\"{$uuid}\" src=\"{$url}\"></p>"];
+        $this->post('/admin/richarticles', $form)->assertSessionHasNoErrors();
+
+        $this->post('/admin/richarticles', $form)->assertSessionHasErrors('body');
+
+        $this->assertSame(1, RichArticle::count());
+
+        $article = RichArticle::sole();
+        $this->put("/admin/richarticles/{$article->id}", ['title' => 'A', 'body' => '<p>a</p>'])->assertSessionHasNoErrors();
+        $this->put("/admin/richarticles/{$article->id}", ['title' => 'A', 'body' => $this->imageHtml($uuid)])->assertSessionHasErrors('body');
+    }
+
+    public function test_an_older_copy_of_the_record_does_not_delete_newer_images(): void
+    {
+        $article = RichArticle::create(['title' => 'A', 'body' => 'old', 'intro' => 'old']);
+        $uuid = $this->attachedImage($article);
+        RichArticle::sole()->update(['body' => "![x](<media:{$uuid}>)"]);
+
+        $article->syncRichTextMedia();
+
+        $this->assertCount(1, $article->fresh()->getMedia('rich-text'));
+    }
+
     public function test_images_are_not_deleted_when_saving_fails(): void
     {
         $article = RichArticle::create(['title' => 'A']);

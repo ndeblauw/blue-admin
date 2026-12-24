@@ -89,10 +89,12 @@ class AdminController extends Controller
                 $model->$key()->sync($values);
             }
 
+            $this->attachRichTextMedia($model, $richText);
+
             return $model;
         });
 
-        $this->syncRichTextMedia($model, $richText);
+        $this->cleanUpRichTextMedia($model, $richText);
 
         // D2 - Deal with relations - mediafiles
         foreach ($filepond as $key => $fileset) {
@@ -155,10 +157,12 @@ class AdminController extends Controller
                 $model->$key()->sync($values);
             }
 
+            $this->attachRichTextMedia($model, $richText);
+
             return $model;
         });
 
-        $this->syncRichTextMedia($model, $richText);
+        $this->cleanUpRichTextMedia($model, $richText);
 
         // D2 - Deal with relations - mediafiles
         foreach ($filepond as $key => $fileset) {

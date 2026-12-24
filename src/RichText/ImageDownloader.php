@@ -10,6 +10,8 @@ use Throwable;
 /** Gets images from addresses in stored texts, which can be written by anyone who could edit those texts. */
 class ImageDownloader
 {
+    public function __construct(private PendingImages $pendingImages) {}
+
     /** The content of the image, or null when it is not an image or may not be requested. */
     public function download(string $url): ?string
     {
@@ -28,7 +30,7 @@ class ImageDownloader
                 $response = Http::timeout(20)->connectTimeout(5)->withoutRedirecting()->withOptions([
                     // Connects to the address that was checked, whatever the name resolves to later.
                     'curl' => [CURLOPT_RESOLVE => [$address]],
-                    'progress' => fn (int $total, int $downloaded): bool => $downloaded > 10 * 1024 * 1024,
+                    'progress' => fn (int $total, int $downloaded): bool => $downloaded > $this->pendingImages->maximumBytes(),
                 ])->get($url);
             } catch (Throwable) {
                 return null;
@@ -68,6 +70,10 @@ class ImageDownloader
 
     private function imageOrNull(string $content): ?string
     {
+        if (strlen($content) > $this->pendingImages->maximumBytes()) {
+            return null;
+        }
+
         $type = getimagesizefromstring($content)[2] ?? null;
 
         return in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_WEBP], true) ? $content : null;

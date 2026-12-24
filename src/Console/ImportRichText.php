@@ -9,6 +9,7 @@ use Ndeblauw\BlueAdmin\RichText\ContentComparison;
 use Ndeblauw\BlueAdmin\RichText\ImageDownloader;
 use Ndeblauw\BlueAdmin\RichText\PendingImages;
 use Ndeblauw\BlueAdmin\Traits\HasRichText;
+use Throwable;
 
 class ImportRichText extends Command
 {
@@ -46,7 +47,7 @@ class ImportRichText extends Command
             return self::FAILURE;
         }
 
-        $counts = ['imported' => 0, 'skipped' => 0, 'differing' => 0];
+        $counts = ['imported' => 0, 'skipped' => 0, 'differing' => 0, 'failed' => 0];
 
         foreach ($this->records($model) as $record) {
             $html = (string) $record->getRawOriginal($from);
@@ -61,16 +62,24 @@ class ImportRichText extends Command
                 continue;
             }
 
-            $losses = $this->import($record, $html, $to, $comparison);
+            try {
+                $losses = $this->import($record, $html, $to, $comparison);
+            } catch (Throwable $exception) {
+                $this->report($record, ["not imported: {$exception->getMessage()}"]);
+                $counts['failed']++;
+
+                continue;
+            }
+
             $this->report($record, $losses);
             $counts['imported']++;
             $counts['differing'] += $losses === [] ? 0 : 1;
         }
 
         $verb = $this->option('dry-run') ? 'would be imported' : 'imported';
-        $this->comment("{$counts['imported']} {$verb}, {$counts['skipped']} skipped because they have a text, {$counts['differing']} with lost content.");
+        $this->comment("{$counts['imported']} {$verb}, {$counts['skipped']} skipped because they have a text, {$counts['differing']} with lost content, {$counts['failed']} failed.");
 
-        return self::SUCCESS;
+        return $counts['failed'] === 0 ? self::SUCCESS : self::FAILURE;
     }
 
     /** @return array<int, string> */
@@ -84,9 +93,12 @@ class ImportRichText extends Command
             return $losses;
         }
 
-        $record->timestamps = false;
-        $record->saveQuietly();
-        $record->syncRichTextMedia();
+        $record->getConnection()->transaction(function () use ($record): void {
+            $record->timestamps = false;
+            $record->saveQuietly();
+            $record->attachRichTextMedia();
+        });
+        $record->cleanUpRichTextMedia();
 
         return $losses;
     }

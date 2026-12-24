@@ -35,10 +35,18 @@ trait AdminControllerRichTextTrait
     }
 
     /** @param array<string, ?string> $richText */
-    private function syncRichTextMedia(Model $model, array $richText): void
+    private function attachRichTextMedia(Model $model, array $richText): void
     {
         if ($richText !== []) {
-            $model->syncRichTextMedia();
+            $model->attachRichTextMedia();
+        }
+    }
+
+    /** @param array<string, ?string> $richText */
+    private function cleanUpRichTextMedia(Model $model, array $richText): void
+    {
+        if ($richText !== []) {
+            $model->cleanUpRichTextMedia();
         }
     }
 }

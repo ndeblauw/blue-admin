@@ -67,6 +67,12 @@ class RichTextConversionTest extends TestCase
             'embedded image data' => ['<p>a<img src="data:image/png;base64,AAAA"></p>', 'a'],
             'address with spaces and brackets' => ['<p><a href="https://a.be/a b(c">x</a></p>', '[x](<https://a.be/a%20b(c>)'],
             'address that looks like an entity' => ['<p><a href="https://a.be/?a=1&amp;amp;copy=2">x</a></p>', '[x](https://a.be/?a=1\&amp;copy=2)'],
+            'list that starts with a nested list' => ['<ul><ul><li>a</li></ul></ul>', '- - a'],
+            'loose content in a list' => ['<ul>x<p>y</p><li>b</li></ul>', "- x\n- y\n- b"],
+            'breaks in preformatted text' => ['<pre>one<br>two</pre>', "```\none\ntwo\n```"],
+            'text in a figure' => ['<figure><img src="/a.png"><p>Text</p><figcaption>Cap</figcaption></figure>', "![](/a.png)\n\nText\n\nCap"],
+            'caption with a link' => ['<figure><img src="/a.png"><figcaption>By <a href="/x">Ada</a></figcaption></figure>', "![](/a.png)\n\nBy [Ada](/x)"],
+            'bars in titles in a table' => ['<table><tr><td><img src="/a.png" title="x|y"></td><td><a href="/a" title="x\\|y">keep</a></td></tr></table>', "| ![](/a.png \"x\\|y\") | [keep](/a \"x\\\\\\|y\") |\n| --- | --- |"],
             'nothing' => ['', ''],
         ];
     }

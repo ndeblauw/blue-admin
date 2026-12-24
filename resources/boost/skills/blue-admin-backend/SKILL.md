@@ -332,6 +332,7 @@ class Post extends Model implements HasMedia
 
 - Show the text with `{{ $post->richText('body') }}`: it is safe HTML, so do not use `{!! !!}` or a markdown parser on the column.
 - The app needs the `media` table of `spatie/laravel-medialibrary`.
+- A custom create view needs `@bind(new Post)` and `@endbind` around the fields, or the editor offers what markdown cannot store.
 - The generic pages convert the text. In your own controller, call `$post->fillRichText('body', $html)->save()` and then `$post->syncRichTextMedia()`.
 - The validation rule `max` counts the HTML of the editor, not the markdown.
 - Existing HTML: run `blue-admin:check-rich-text`, then `blue-admin:import-rich-text` into a new column.

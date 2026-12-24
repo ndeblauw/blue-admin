@@ -155,12 +155,25 @@ class HtmlToMarkdown
                 continue;
             }
 
-            // Old editors put a nested list next to the item it belongs to.
-            $blocks = $child instanceof Element && $this->hasBlocks($child) ? $this->block($child, []) : [];
-
-            if ($blocks !== []) {
-                array_push($items[max(0, count($items) - 1)], ...$blocks) ?: $items[] = $blocks;
+            if ($this->hasBlocks($child)) {
+                $blocks = $this->block($child, []);
+            } else {
+                $text = $this->inline($this->runs($child, []));
+                $blocks = $text === '' ? [] : [['type' => 'paragraph', 'text' => $text]];
             }
+
+            if ($blocks === []) {
+                continue;
+            }
+
+            // Old editors put a nested list next to the item it belongs to.
+            if ($items !== [] && in_array($blocks[0]['type'], ['ul', 'ol'], true)) {
+                array_push($items[array_key_last($items)], ...$blocks);
+
+                continue;
+            }
+
+            $items[] = $blocks;
         }
 
         if ($items === []) {
@@ -215,6 +228,10 @@ class HtmlToMarkdown
     /** @return array{type: string, text: string} */
     private function codeBlock(Element $element): array
     {
+        foreach ($element->querySelectorAll('br') as $break) {
+            $break->replaceWith("\n");
+        }
+
         $code = preg_replace('/\n$/', '', str_replace("\r\n", "\n", $element->textContent));
         $language = Str::match('/(?:^|\s)language-([\w+#.-]+)/', (string) $element->querySelector('code')?->getAttribute('class'));
 
@@ -237,7 +254,7 @@ class HtmlToMarkdown
     {
         $images = iterator_to_array($figure->querySelectorAll('img'), false);
 
-        if ($images === [] || $figure->querySelector('table') !== null) {
+        if ($images === [] || $this->hasMoreThanImages($figure)) {
             return $this->blocks($figure, $marks);
         }
 
@@ -255,6 +272,23 @@ class HtmlToMarkdown
         }
 
         return $blocks;
+    }
+
+    /** The title of an image can only hold the plain text of a caption. */
+    private function hasMoreThanImages(Element $figure): bool
+    {
+        if ($figure->querySelector('table, iframe, video, audio, oembed, embed, figcaption a[href], figcaption img') !== null) {
+            return true;
+        }
+
+        $caption = (string) $figure->querySelector('figcaption')?->textContent;
+
+        return $this->withoutSpace($figure->textContent) !== $this->withoutSpace($caption);
+    }
+
+    private function withoutSpace(string $text): string
+    {
+        return preg_replace('/[\s\x{a0}]+/u', '', $text);
     }
 
     /** @return array<int, array{type: string, text: string}> */
@@ -503,7 +537,7 @@ class HtmlToMarkdown
     {
         $text = implode('', array_map(fn (array $run): string => $run['type'] === 'text' ? $run['text'] : '', $runs));
 
-        return preg_replace('/[\s\x{a0}]+/u', '', $text);
+        return $this->withoutSpace($text);
     }
 
     private function textOf(string $html): string
@@ -511,7 +545,7 @@ class HtmlToMarkdown
         $document = HTMLDocument::createFromString("<!DOCTYPE html><body>{$html}</body>", LIBXML_NOERROR, 'UTF-8');
         $document->querySelectorAll('figcaption')->item(0)?->remove();
 
-        return preg_replace('/[\s\x{a0}]+/u', '', $document->body->textContent);
+        return $this->withoutSpace($document->body->textContent);
     }
 
     /**
@@ -635,7 +669,8 @@ class HtmlToMarkdown
 
             if ($name === 'link') {
                 [$url, $title] = $group['mark'];
-                $markdown .= '['.$this->write($group['runs'], $names, $inTable).']('.$this->destination($url, $title).')';
+                $destination = $this->destination($url, $title);
+                $markdown .= '['.$this->write($group['runs'], $names, $inTable).']('.($inTable ? str_replace('|', '\|', $destination) : $destination).')';
 
                 continue;
             }
@@ -708,7 +743,7 @@ class HtmlToMarkdown
     private function writeRun(array $run, bool $inTable): string
     {
         if ($run['type'] === 'image') {
-            return $run['text'];
+            return $inTable ? str_replace('|', '\|', $run['text']) : $run['text'];
         }
 
         if ($run['type'] === 'break') {

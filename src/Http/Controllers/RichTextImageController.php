@@ -12,7 +12,7 @@ class RichTextImageController extends Controller
 {
     public function store(Request $request, PendingImages $pendingImages): JsonResponse
     {
-        $request->validate(['file' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:10240']]);
+        $request->validate(['file' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:'.intdiv($pendingImages->maximumBytes(), 1024)]]);
 
         $uuid = $pendingImages->store($request->file('file'));
 
