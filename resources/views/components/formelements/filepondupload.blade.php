@@ -1,24 +1,22 @@
-<div class="space-y-6 sm:space-y-5">
-    <div class="sm:grid sm:grid-cols-6 sm:gap-4 sm:items-start sm:pt-5">
-        @include('BlueAdminFormelements::_label')
-        <div class="mt-1 sm:mt-0 sm:col-span-5">
-            <span class="text-gray-400 ml-2 text-sm">
-                You can upload {{ $multiple ? 'multiple files' : 'one single file'}} {{ ($maxFiles !== null) ? '(max '.$maxFiles.')' : '' }}
-            </span>
+@component('BlueAdminFormelements::_field', ['wide' => true, 'bordered' => false])
+    @include('BlueAdminFormelements::_label')
+    <div>
+        <span class="text-gray-400 ml-2 text-sm">
+            You can upload {{ $multiple ? 'multiple files' : 'one single file'}} {{ ($maxFiles !== null) ? '(max '.$maxFiles.')' : '' }}
+        </span>
 
-            <input
-                type="file"
-                name="{{ $multiple ? $name.'[]' : $name}}"
-                id="{{ $id }}"
-                value="{{--old($id, $value)--}}"
-                class="filepond {{ ($errors->first($name) ? 'is-invalid' : '') }}"
-                {{ $multiple ? 'multiple' : '' }}
-                {!! $multiple ? 'data-allow-reorder="true"' : '' !!}
-            >
-            @include('BlueAdminFormelements::_errorandcomment')
-        </div>
+        <input
+            type="file"
+            name="{{ $multiple ? $name.'[]' : $name}}"
+            id="{{ $id }}"
+            value="{{--old($id, $value)--}}"
+            class="filepond {{ ($errors->first($name) ? 'is-invalid' : '') }}"
+            {{ $multiple ? 'multiple' : '' }}
+            {!! $multiple ? 'data-allow-reorder="true"' : '' !!}
+        >
+        @include('BlueAdminFormelements::_errorandcomment')
     </div>
-</div>
+@endcomponent
 
 @push('blueadmin_header')
     @once

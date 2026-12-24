@@ -1,4 +1,4 @@
-<flux:field class="max-w-2xl py-3">
+@component('BlueAdminFormelements::_field')
     @include('BlueAdminFormelements::_label')
     <flux:select :name="$name" :id="$id" :class="$size" :required="(bool) $required" :disabled="(bool) $disabled">
         @if($allowNullOption)
@@ -11,4 +11,4 @@
         @endforeach
     </flux:select>
     @include('BlueAdminFormelements::_errorandcomment')
-</flux:field>
+@endcomponent

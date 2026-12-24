@@ -30,6 +30,36 @@ class FieldViewsTest extends TestCase
         $this->assertNotNull($html->querySelector('[data-flux-field] [data-flux-textarea][name="summary"]'));
     }
 
+    /** @return array<string, array{string}> */
+    public static function labelledFields(): array
+    {
+        return [
+            'text' => ['<x-ba-text name="field" />'],
+            'textarea' => ['<x-ba-textarea name="field" />'],
+            'rich text' => ['<x-ba-textarea name="field" rte />'],
+            'boolean' => ['<x-ba-boolean name="field" />'],
+            'checkboxes' => ['<x-ba-checkboxes name="field" :options="[1 => \'One\']" />'],
+            'radio buttons' => ['<x-ba-radiobuttons name="field" :options="[1 => \'One\']" />'],
+            'select' => ['<x-ba-select name="field" :options="[1 => \'One\']" />'],
+            'searchable select' => ['<x-ba-select-searchbox name="field" :options="[1 => \'One\']" />'],
+            'tags' => ['<x-ba-tagselect name="field" :options="[1 => \'One\']" />'],
+            'belongs to' => ['<x-ba-belongsto name="field" :options="[1 => \'One\']" />'],
+            'date' => ['<x-ba-datepicker name="field" />'],
+            'info' => ['<x-ba-info label="Field" value="One" />'],
+            'upload' => ['<x-ba-mediafile name="field" />'],
+            'rich text with images' => ['<x-ba-tinymceimage name="field" />'],
+        ];
+    }
+
+    #[DataProvider('labelledFields')]
+    public function test_labels_are_left_of_the_field_unless_configured_on_top(string $tag): void
+    {
+        $this->assertSame(['left'], $this->labelPositions($tag));
+
+        config()->set('blue-admin.layout.labels', 'top');
+        $this->assertSame(['top'], $this->labelPositions($tag));
+    }
+
     public function test_label_and_comment_may_contain_html_and_errors_are_escaped(): void
     {
         $blade = '<x-ba-text name="title" label="A <b>bold</b> label" comment="A <i>slanted</i> comment" />';
@@ -178,6 +208,20 @@ class FieldViewsTest extends TestCase
 
         $this->assertSame(['2'], $this->values($this->field("<x-{$tag} name=\"tags\" :values=\"[2]\" :options=\"\$demoOptions\" />"), $selected));
         $this->assertSame([], $this->values($this->field("<x-{$tag} name=\"tags\" :options=\"\$demoOptions\" />"), $selected));
+    }
+
+    /** @return array<int, ?string> */
+    private function labelPositions(string $tag): array
+    {
+        $positions = [];
+
+        foreach ($this->field($tag)->querySelectorAll('[data-label-position]') as $field) {
+            $this->assertNotNull($field->querySelector('[data-label-position] > [data-flux-label]'));
+            $this->assertSame($field->getAttribute('data-label-position') === 'left', $field->classList->contains('sm:grid'));
+            $positions[] = $field->getAttribute('data-label-position');
+        }
+
+        return $positions;
     }
 
     private function recordWithTags(int ...$ids): FieldRecord

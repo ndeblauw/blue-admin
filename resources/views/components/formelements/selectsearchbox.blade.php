@@ -1,5 +1,4 @@
-{{-- The clear button of Flux needs an Alpine scope around it. --}}
-<flux:field x-data class="max-w-2xl py-3">
+@component('BlueAdminFormelements::_field')
     @include('BlueAdminFormelements::_label')
     <flux:select
         variant="listbox"
@@ -15,4 +14,4 @@
         @endforeach
     </flux:select>
     @include('BlueAdminFormelements::_errorandcomment')
-</flux:field>
+@endcomponent

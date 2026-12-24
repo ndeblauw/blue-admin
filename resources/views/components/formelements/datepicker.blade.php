@@ -7,8 +7,7 @@
         'clearable' => true,
     ]);
 @endphp
-{{-- The clear button of Flux needs an Alpine scope around it. --}}
-<flux:field x-data class="max-w-2xl py-3">
+@component('BlueAdminFormelements::_field')
     @include('BlueAdminFormelements::_label')
     @unless($disabled)
         @include('BlueAdminFormelements::_fallback', ['element' => "ui-{$picker}", 'values' => $selectedValue() ?? '', 'loaded' => ''])
@@ -24,4 +23,4 @@
             <flux:datetime-picker time="input" :attributes="$attributesOfPicker" />
     @endswitch
     @include('BlueAdminFormelements::_errorandcomment')
-</flux:field>
+@endcomponent

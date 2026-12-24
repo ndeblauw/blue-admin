@@ -1,4 +1,4 @@
-<flux:field class="max-w-2xl py-3">
+@component('BlueAdminFormelements::_field', ['bordered' => false])
     @include('BlueAdminFormelements::_label')
     @include('BlueAdminFormelements::_fallback', ['element' => 'ui-checkbox-group', 'name' => "{$name}[]", 'values' => $selectedValues(), 'loaded' => null])
     <flux:checkbox.group :name="$name" :id="$id" :disabled="(bool) $disabled" class="{{ $inline ? 'flex flex-wrap items-start gap-x-6' : '' }}">
@@ -10,4 +10,4 @@
         @endforeach
     </flux:checkbox.group>
     @include('BlueAdminFormelements::_errorandcomment')
-</flux:field>
+@endcomponent

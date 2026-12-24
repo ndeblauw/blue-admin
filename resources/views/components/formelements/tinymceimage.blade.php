@@ -1,20 +1,18 @@
-<div class="space-y-6 sm:space-y-5">
-    <div class="sm:grid sm:grid-cols-6 sm:gap-4 sm:items-start sm:pt-5">
-        @include('BlueAdminFormelements::_label')
-        <div class="mt-1 sm:mt-0 sm:col-span-5">
-            <textarea
-                name="{{ $name }}"
-                id="{{ $id }}"
-                rows="20"
-                placeholder="{!! $placeholder !!}"
-                class="tinymceimage max-w-lg block w-full shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:max-w-lg sm:text-sm {{ $errors->first($name) ? 'border-red-300' : 'border-gray-300' }} rounded-md"
-                {{ $required ? 'required' : '' }}
-                {{$disabled}}
-            >{{ old($name, $value) }}</textarea>
-            @include('BlueAdminFormelements::_errorandcomment')
-        </div>
+@component('BlueAdminFormelements::_field', ['wide' => true])
+    @include('BlueAdminFormelements::_label')
+    <div>
+        <textarea
+            name="{{ $name }}"
+            id="{{ $id }}"
+            rows="20"
+            placeholder="{!! $placeholder !!}"
+            class="tinymceimage max-w-lg block w-full shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:max-w-lg sm:text-sm {{ $errors->first($name) ? 'border-red-300' : 'border-gray-300' }} rounded-md"
+            {{ $required ? 'required' : '' }}
+            {{$disabled}}
+        >{{ old($name, $value) }}</textarea>
+        @include('BlueAdminFormelements::_errorandcomment')
     </div>
-</div>
+@endcomponent
 
 
 @push('blueadmin_scripts')

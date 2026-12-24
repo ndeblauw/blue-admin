@@ -1,4 +1,4 @@
-<flux:field class="{{ $rte ? 'py-3' : 'max-w-2xl py-3' }}">
+@component('BlueAdminFormelements::_field', ['wide' => $rte])
     @include('BlueAdminFormelements::_label')
     @if($rte && config('blue-admin.flux', false))
         <livewire:rte-editor name="{{ $name }}" content="{!! old($name, $value)  !!}" />
@@ -23,7 +23,7 @@
         >{{ old($name, $value) }}</flux:textarea>
     @endif
     @include('BlueAdminFormelements::_errorandcomment')
-</flux:field>
+@endcomponent
 
 @if($rte && !config('blue-admin.flux', false))
 

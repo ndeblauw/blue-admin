@@ -8,6 +8,8 @@ return [
         'secondary' => false,
         // Show the content in a raised panel on a grey background
         'inset' => false,
+        // Where the labels of form fields go: 'left' or 'top'. On a phone they are always on top
+        'labels' => 'left',
     ],
 
     'theme' => [

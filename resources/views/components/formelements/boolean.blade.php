@@ -1,5 +1,5 @@
 @php($isOn = (bool) $selectedValue())
-<flux:field class="max-w-2xl py-3">
+@component('BlueAdminFormelements::_field', ['bordered' => false])
     @include('BlueAdminFormelements::_label')
     @if($disabled)
         <input type="hidden" name="{{ $name }}" value="{{ $isOn ? 1 : 0 }}">
@@ -11,4 +11,4 @@
         <flux:label>{{ $legend === '' ? __('Yes') : $legend }}</flux:label>
     </flux:field>
     @include('BlueAdminFormelements::_errorandcomment')
-</flux:field>
+@endcomponent

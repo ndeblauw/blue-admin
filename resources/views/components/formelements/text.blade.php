@@ -1,4 +1,4 @@
-<flux:field class="max-w-2xl py-3">
+@component('BlueAdminFormelements::_field')
     @include('BlueAdminFormelements::_label')
     <flux:input
         :type="$type"
@@ -10,4 +10,4 @@
         :disabled="(bool) $disabled"
     />
     @include('BlueAdminFormelements::_errorandcomment')
-</flux:field>
+@endcomponent
