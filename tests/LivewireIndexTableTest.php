@@ -7,13 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
-use Illuminate\View\Component;
 use Livewire\Livewire;
 use Ndeblauw\BlueAdmin\Http\Controllers\AdminController;
 use Ndeblauw\BlueAdmin\Livewire\IndexTable;
@@ -188,20 +186,6 @@ class LivewireIndexTableTest extends TestCase
     {
         config()->set('blue-admin.flux', true);
 
-        foreach ([
-            'flux::input',
-            'flux::select',
-            'flux::select.option',
-            'flux::table',
-            'flux::table.columns',
-            'flux::table.column',
-            'flux::table.rows',
-            'flux::table.row',
-            'flux::table.cell',
-        ] as $tag) {
-            Blade::component($tag, FluxPassthroughStubComponent::class);
-        }
-
         $tempViewDir = sys_get_temp_dir().'/blueadmin_test_views_'.uniqid();
         mkdir($tempViewDir.'/admin/livewirearticles', 0777, true);
         file_put_contents(
@@ -223,14 +207,6 @@ class LivewireIndexTableTest extends TestCase
             @rmdir($tempViewDir.'/admin');
             @rmdir($tempViewDir);
         }
-    }
-}
-
-class FluxPassthroughStubComponent extends Component
-{
-    public function render(): \Closure
-    {
-        return fn (array $data): string => '<div>'.$data['slot'].'</div>';
     }
 }
 
