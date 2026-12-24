@@ -89,6 +89,18 @@ class NavigationViewsTest extends TestCase
         $this->assertFalse($dropdowns->item(1)->querySelector('button')->hasAttribute('data-current'));
     }
 
+    public function test_a_long_header_menu_scrolls_instead_of_pushing_out_the_user_menu(): void
+    {
+        $this->actingAs($this->user());
+
+        $html = $this->partial('header', ['items' => $this->menu()]);
+        $bar = $html->querySelector('[data-main-bar]')->classList;
+
+        $this->assertTrue($bar->contains('overflow-x-auto'));
+        $this->assertTrue($bar->contains('min-w-0'));
+        $this->assertTrue($html->querySelector('header > ui-dropdown, header > div > ui-dropdown')->classList->contains('shrink-0'));
+    }
+
     public function test_the_second_bars_list_their_pages(): void
     {
         $items = $this->menu()[2]->items;

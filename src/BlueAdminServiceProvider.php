@@ -33,6 +33,8 @@ class BlueAdminServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/../resources/views/livewire', 'BlueAdminLivewire');
 
 
+        view()->creator(['errors::*', 'errors.*'], fn () => request()->attributes->set('blue-admin.error-page', true));
+
         // Load the auxiliary routes
         $this->loadRoutesFrom(__DIR__.'/routes.php');
 

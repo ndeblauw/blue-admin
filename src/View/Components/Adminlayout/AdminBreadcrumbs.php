@@ -6,15 +6,22 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\Component;
+use Stringable;
 
 class AdminBreadcrumbs extends Component
 {
     /** @var array<int, string> */
     private array $segments;
 
+    private bool $showsRecordTitles;
+
     public function __construct(Request $request)
     {
         $this->segments = $request->segments();
+
+        // An error page must not reveal the title of a record that the visitor may not see.
+        $isErrorPage = ! $request->route() || $request->attributes->has('blue-admin.error-page');
+        $this->showsRecordTitles = auth()->check() && ! $isErrorPage;
     }
 
     public function render(): View
@@ -44,12 +51,20 @@ class AdminBreadcrumbs extends Component
             return ucfirst($segment);
         }
 
+        if (! $this->showsRecordTitles) {
+            return $segment;
+        }
+
         $title = $this->recordTitle($segment, Str::studly(Str::singular($resource)));
 
-        return blank($title) ? $segment : Str::limit($title, 40);
+        if (! is_scalar($title) && ! $title instanceof Stringable) {
+            return $segment;
+        }
+
+        return blank((string) $title) ? $segment : Str::limit((string) $title, 40);
     }
 
-    private function recordTitle(string $id, string $name): ?string
+    private function recordTitle(string $id, string $name): mixed
     {
         if (class_exists($configClass = "App\\BlueAdmin\\{$name}")) {
             $config = new $configClass;

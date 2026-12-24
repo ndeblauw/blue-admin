@@ -5,7 +5,7 @@
 
     @include('BlueAdminLayouts::partials.brand')
 
-    <flux:navbar class="-mb-px ms-4 max-lg:hidden" data-main-bar>
+    <flux:navbar scrollable class="-mb-px ms-4 min-w-0 max-lg:hidden" data-main-bar>
         @foreach($items as $item)
             @if($item->type === 'group')
                 <flux:dropdown>

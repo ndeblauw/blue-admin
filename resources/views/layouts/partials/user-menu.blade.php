@@ -1,5 +1,5 @@
 @auth
-    <flux:dropdown :position="$placement === 'sidebar' ? 'top' : 'bottom'" :align="$placement === 'sidebar' ? 'start' : 'end'">
+    <flux:dropdown class="shrink-0" :position="$placement === 'sidebar' ? 'top' : 'bottom'" :align="$placement === 'sidebar' ? 'start' : 'end'">
         <flux:sidebar.profile :name="auth()->user()->name" :avatar:color="session()->has('loginas') ? 'pink' : null" />
 
         <flux:menu>
