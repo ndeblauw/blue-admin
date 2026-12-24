@@ -30,6 +30,19 @@ class FieldViewsTest extends TestCase
         $this->assertNotNull($html->querySelector('[data-flux-field] [data-flux-textarea][name="summary"]'));
     }
 
+    public function test_rich_text_uses_the_flux_editor_whatever_the_old_config_says(): void
+    {
+        config()->set('blue-admin.flux', false);
+        config()->set('blue-admin.ckeditor', true);
+
+        $html = $this->field('<x-ba-textarea name="body" rte /><x-ba-textarea name="intro" rte h2h3 />');
+
+        $this->assertCount(2, $html->querySelectorAll('ui-editor[data-ba-editor="html"]'));
+        $this->assertCount(4, $html->querySelectorAll('ui-editor[name="body"] [data-ba-heading] option:not([hidden])'));
+        $this->assertCount(3, $html->querySelectorAll('ui-editor[name="intro"] [data-ba-heading] option:not([hidden])'));
+        $this->assertNull($html->querySelector('script[src*="cdn"]'));
+    }
+
     /** @return array<string, array{string}> */
     public static function labelledFields(): array
     {

@@ -13,6 +13,7 @@ use Livewire\LivewireServiceProvider;
 use Ndeblauw\BlueAdmin\BlueAdminServiceProvider;
 use Ndeblauw\BlueAdmin\Tests\Browser\Fixtures\DeleteList;
 use Ndeblauw\BlueAdmin\Tests\Browser\Fixtures\DemoRecord;
+use Ndeblauw\BlueAdmin\Tests\Browser\Fixtures\RichTextRecord;
 use Orchestra\Testbench\Dusk\Options;
 use Orchestra\Testbench\Dusk\TestCase;
 
@@ -58,6 +59,8 @@ abstract class DuskTestCase extends TestCase
 
         $router->get('demo/create', fn () => view('demo::form', ['record' => null]));
         $router->get('demo/1/edit', fn () => view('demo::form', ['record' => DemoRecord::filled()]));
+
+        $router->get('demo/richtext', fn () => view('demo::richtext', ['record' => RichTextRecord::filled()]));
 
         $router->get('demo/delete', fn () => view('demo::delete'));
         Livewire::component('demo-delete-list', DeleteList::class);
