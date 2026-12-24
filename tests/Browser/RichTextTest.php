@@ -112,7 +112,7 @@ class RichTextTest extends DuskTestCase
             $this->visitEditors($browser)
                 ->attach('#markdown-field [data-ba-image-file]', $this->imagePath())
                 ->waitFor('#markdown-field img[data-media]')
-                ->type('#markdown-field div:has(> div img[data-media]) > [data-ba-image-alt]', 'Uploaded');
+                ->type('#markdown-field div:has(> div img[data-media]) > label [data-ba-image-alt]', 'Uploaded');
 
             $this->assertMatchesRegularExpression(
                 '/<figure><img (?=[^>]*data-media="[0-9a-f-]{36}")(?=[^>]*src="[^"]+rich-text-images)(?=[^>]*alt="Uploaded")[^>]*><\/figure>/',

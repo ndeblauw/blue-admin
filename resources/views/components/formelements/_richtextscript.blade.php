@@ -9,7 +9,8 @@
         window.blueAdminRichText = true;
 
         const labels = @js([
-            'alt' => __('Description for people who cannot see the image'),
+            'alt' => __('Description'),
+            'altHelp' => __('For people who cannot see the image'),
             'caption' => __('Caption'),
             'uploading' => __('Uploading the image. Wait until it is ready before saving.'),
             'failed' => __('The image could not be uploaded.'),
@@ -84,15 +85,20 @@
             const addInput = (name, update) => {
                 const input = document.createElement('input');
                 input.type = 'text';
-                input.placeholder = labels[name];
-                input.setAttribute('aria-label', labels[name]);
+                input.placeholder = labels[`${name}Help`] ?? '';
                 input.setAttribute(`data-ba-image-${name}`, '');
                 input.disabled = editor.options.element.closest('ui-editor').hasAttribute('disabled');
-                input.className = 'mt-1.5 block w-full rounded-md border border-zinc-200 bg-transparent px-2 py-1 text-xs dark:border-white/10';
+                input.className = 'min-w-0 flex-1 rounded-md border border-zinc-200 bg-transparent px-2 py-1 text-xs dark:border-white/10';
                 input.addEventListener('input', () => change((element) => update(element, input.value)));
                 input.addEventListener('keydown', (event) => event.key === 'Enter' && event.preventDefault());
                 inputs[name] = input;
-                dom.append(input);
+                const label = document.createElement('label');
+                label.className = 'mt-1.5 flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400';
+                const text = label.appendChild(document.createElement('span'));
+                text.className = 'w-20 shrink-0';
+                text.textContent = labels[name];
+                label.append(input);
+                dom.append(label);
             };
 
             const isImage = toElement(html).matches('figure') && toElement(html).querySelectorAll('img').length === 1;
@@ -110,7 +116,7 @@
 
             return {
                 dom,
-                stopEvent: (event) => event.target.localName === 'input',
+                stopEvent: (event) => event.target.closest?.('label') !== null,
                 ignoreMutation: () => true,
                 update: (newNode) => {
                     if (newNode.type.name !== 'keptMedia') {

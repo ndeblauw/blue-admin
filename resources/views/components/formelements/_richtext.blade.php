@@ -10,6 +10,7 @@
     :placeholder="$placeholder"
     :disabled="(bool) $disabled"
     data-ba-editor="{{ $isMarkdown ? 'markdown' : 'html' }}"
+    class="[&_:is(h4,h5,h6)]:mt-4 [&_:is(h4,h5,h6)]:font-semibold"
 >
     <flux:editor.toolbar>
         <select data-ba-heading aria-label="{{ __('Styles') }}" class="h-7 rounded-sm bg-transparent px-1 text-sm font-medium text-zinc-600 hover:bg-zinc-200 dark:text-zinc-300 dark:hover:bg-white/10">
