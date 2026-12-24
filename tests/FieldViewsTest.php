@@ -110,6 +110,52 @@ class FieldViewsTest extends TestCase
         $this->assertFalse($html->querySelector('ui-checkbox')->hasAttribute('name'));
     }
 
+    /** @return array<string, array{string, string}> */
+    public static function multiValueFields(): array
+    {
+        return [
+            'tags' => ['ba-tagselect', 'ui-pillbox ui-option[selected]'],
+            'checkboxes' => ['ba-checkboxes', 'ui-checkbox-group ui-checkbox[checked]'],
+        ];
+    }
+
+    #[DataProvider('multiValueFields')]
+    public function test_cleared_values_stay_cleared_after_a_validation_error(string $tag, string $selected): void
+    {
+        View::share('demoOptions', [1 => 'One', 2 => 'Two', 3 => 'Three']);
+        $record = $this->recordWithTags(1, 3);
+        $old = ['title' => 'x'];
+
+        $this->assertSame(['1', '3'], $this->values($this->field("<x-{$tag} name=\"tags\" :options=\"\$demoOptions\" />", $record), $selected));
+        $this->assertSame([], $this->values($this->field("<x-{$tag} name=\"tags\" :options=\"\$demoOptions\" />", $record, $old), $selected));
+        $this->assertSame(['1', '3'], $this->values($this->field("<x-{$tag} name=\"tags\" :options=\"\$demoOptions\" disabled />", $record, $old), $selected));
+    }
+
+    #[DataProvider('multiValueFields')]
+    public function test_a_value_missing_from_the_options_is_kept(string $tag, string $selected): void
+    {
+        View::share('demoOptions', [1 => 'One']);
+
+        $html = $this->field("<x-{$tag} name=\"tags\" :options=\"\$demoOptions\" />", $this->recordWithTags(9));
+
+        $this->assertSame(['9'], $this->values($html, $selected));
+        $this->assertSame(['9'], $this->values($html, 'input[type="hidden"][name="tags[]"]'));
+    }
+
+    #[DataProvider('multiValueFields')]
+    public function test_values_can_be_preset_on_a_create_form(string $tag, string $selected): void
+    {
+        View::share('demoOptions', [1 => 'One', 2 => 'Two']);
+
+        $this->assertSame(['2'], $this->values($this->field("<x-{$tag} name=\"tags\" :values=\"[2]\" :options=\"\$demoOptions\" />"), $selected));
+        $this->assertSame([], $this->values($this->field("<x-{$tag} name=\"tags\" :options=\"\$demoOptions\" />"), $selected));
+    }
+
+    private function recordWithTags(int ...$ids): FieldRecord
+    {
+        return (new FieldRecord)->setRelation('tags', collect($ids)->map(fn (int $id): array => ['id' => $id]));
+    }
+
     /** @return array<int, ?string> */
     private function values(HTMLDocument $html, string $selector): array
     {

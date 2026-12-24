@@ -19,6 +19,7 @@
             <x-ba-hidden name="token_id" />
             <x-ba-text name="locked" disabled />
             <x-ba-boolean name="locked_flag" disabled />
+            <x-ba-tagselect name="locked_tags" :options="$options" disabled />
         @endbind
         <button type="submit" dusk="save">Save</button>
     </form>

@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>Demo</title>
+    <style>svg { width: 1rem; height: 1rem; }</style>
     @livewireStyles
     @stack('blueadmin_header')
 </head>

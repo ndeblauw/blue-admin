@@ -3,11 +3,13 @@
 namespace Ndeblauw\BlueAdmin\View\Components\Formelements;
 
 use Ndeblauw\BlueAdmin\View\Components\Component;
+use Ndeblauw\BlueAdmin\View\Components\HandlesMultipleValues;
 
 class Checkboxes extends Component
 {
+    use HandlesMultipleValues;
+
     const TEMPLATE = 'checkboxes';
-    public $values;
     public bool $inline;
     public $options;
 
@@ -19,7 +21,7 @@ class Checkboxes extends Component
         bool $required = false,
         bool $disabled = false,
         string $size = null,
-        string $values = null,
+        array|string|null $values = null,
         bool $inline = false,
 
         array $options = null,
@@ -27,11 +29,7 @@ class Checkboxes extends Component
     ) {
         parent::__construct($name, $label, null, $id, $comment, $required, $size, null, $disabled);
 
-        if ($this->model !== null) {
-            $this->values = $this->model->$name->pluck('id')->toArray();
-        } else {
-            $this->values = is_array($values) ? $values : [$values];
-        }
+        $this->setValues($values);
 
         $this->options = $options ?? $this->getOptionsFromSource($source);
         $this->inline = $inline;

@@ -30,6 +30,7 @@ class DemoRecord extends Model
 
         return $record
             ->setRelation('flags', $selected)
-            ->setRelation('tags', $selected);
+            ->setRelation('tags', $selected)
+            ->setRelation('locked_tags', $selected);
     }
 }

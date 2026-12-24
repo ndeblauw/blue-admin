@@ -23,6 +23,7 @@ class FieldContractTest extends DuskTestCase
         'starts_at' => '2027-01-31T09:30',
         'token_id' => '42',
         'locked_flag' => '1',
+        'locked_tags' => ['1', '3'],
     ];
 
     public function test_saving_an_existing_record_without_changes_submits_its_values(): void
@@ -55,12 +56,32 @@ class FieldContractTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser): void {
             $browser->visit('/demo/1/edit')
-                ->uncheck('#flags-1')
-                ->uncheck('#flags-3')
-                ->click('.choices__button')
-                ->click('.choices__button');
+                ->click('#flags-1')
+                ->click('#flags-3')
+                ->click('#tags ui-selected-remove')
+                ->click('#tags ui-selected-remove');
 
             $this->assertEquals(Arr::except($this->edited, ['flags', 'tags']), $this->submit($browser));
+        });
+    }
+
+    public function test_choosing_a_tag_and_an_owner_submits_them(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $browser->visit('/demo/create')
+                ->click('#tags ui-pillbox-trigger')
+                ->waitFor('#tags [popover] input')
+                ->type('#tags [popover] input', 'Tw')
+                ->click('#tags ui-option[value="2"]')
+                ->keys('#tags [popover] input', '{escape}')
+                ->click('#owner button')
+                ->waitFor('#owner [popover] input')
+                ->type('#owner [popover] input', 'Thr')
+                ->click('#owner ui-option[value="3"]');
+
+            $submitted = $this->submit($browser);
+            $this->assertEquals(['2'], $submitted['tags']);
+            $this->assertSame('3', $submitted['owner']);
         });
     }
 
@@ -89,7 +110,7 @@ class FieldContractTest extends DuskTestCase
         $this->browse(function (Browser $browser): void {
             $submitted = $this->submit($browser->visit('/demo/1/edit?noflux=1'));
 
-            $keys = ['active', 'locked_flag'];
+            $keys = ['active', 'locked_flag', 'flags', 'tags', 'locked_tags'];
             $this->assertEquals(Arr::only($this->edited, $keys), Arr::only($submitted, $keys));
         });
     }
