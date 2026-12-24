@@ -133,6 +133,47 @@ class MenuBuilderTest extends TestCase
         $this->assertSame([], (new MenuBuilder)->build($menu, 'admin'));
     }
 
+    /** @return array<string, array{string, ?string}> */
+    public static function accents(): array
+    {
+        return [
+            'own accent' => ['admin/a', 'red'],
+            'no accent' => ['admin/b', null],
+            'from the group' => ['admin/c', 'sky'],
+            'own accent in a group' => ['admin/d', 'pink'],
+            'from the header' => ['admin/e', 'lime'],
+            'group below a header' => ['admin/f', 'lime'],
+            'header in a group' => ['admin/g', 'teal'],
+            'next header without accent' => ['admin/h', null],
+            'a color key from 1.x' => ['admin/i', null],
+        ];
+    }
+
+    #[DataProvider('accents')]
+    public function test_a_page_takes_the_nearest_accent_above_it(string $path, ?string $accent): void
+    {
+        $items = (new MenuBuilder)->build([
+            ['title' => 'A', 'link' => 'admin/a', 'accent' => 'red'],
+            ['title' => 'B', 'link' => 'admin/b'],
+            ['title' => 'Group', 'accent' => 'sky', 'submenu' => [
+                ['title' => 'C', 'link' => 'admin/c'],
+                ['title' => 'D', 'link' => 'admin/d', 'accent' => 'pink'],
+            ]],
+            ['header' => 'Section', 'accent' => 'lime'],
+            ['title' => 'E', 'link' => 'admin/e'],
+            ['title' => 'Subgroup', 'submenu' => [
+                ['title' => 'F', 'link' => 'admin/f'],
+                ['header' => 'Part', 'accent' => 'teal'],
+                ['title' => 'G', 'link' => 'admin/g'],
+            ]],
+            ['header' => 'Other'],
+            ['title' => 'H', 'link' => 'admin/h'],
+            ['title' => 'I', 'link' => 'admin/i', 'color' => 'blue'],
+        ], $path);
+
+        $this->assertSame($accent, MenuItem::activeAccent($items));
+    }
+
     /**
      * @param array<int, string> $links
      * @param string $path

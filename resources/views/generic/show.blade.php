@@ -10,7 +10,7 @@
             <flux:button :href="route('loginas', ['user' => $model])" icon="shield-exclamation" size="sm">{{ __('Impersonate') }}</flux:button>
         @endif
         @if(View::exists('admin.'.$config->modelsname().'._form'))
-            <flux:button :href="$config->getEditUrl($model->getKey())" icon="pencil" size="sm">{{ __('Edit') }}</flux:button>
+            <flux:button :href="$config->getEditUrl($model->getKey())" icon="pencil" variant="primary" size="sm">{{ __('Edit') }}</flux:button>
         @endif
         <x-ba-delete-button :action="$config->getDestroyUrl($model->getKey())" />
     </x-slot>

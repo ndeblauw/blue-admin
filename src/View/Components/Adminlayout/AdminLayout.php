@@ -5,6 +5,7 @@ namespace Ndeblauw\BlueAdmin\View\Components\Adminlayout;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 use Ndeblauw\BlueAdmin\Menu\MenuBuilder;
+use Ndeblauw\BlueAdmin\Menu\MenuItem;
 use Ndeblauw\BlueAdmin\Menu\Navigation;
 
 class AdminLayout extends Component
@@ -32,6 +33,8 @@ class AdminLayout extends Component
         return view('BlueAdminLayouts::admin', [
             'hasHeader' => $position === 'header',
             'inset' => (bool) config('blue-admin.layout.inset', false),
+            'base' => config('blue-admin.theme.base'),
+            'accent' => MenuItem::activeAccent($menu) ?? config('blue-admin.theme.accent'),
             'menu' => $menu,
             'mainItems' => $navigation->primary,
             'secondItems' => $this->showSidebar ? $navigation->secondary : [],

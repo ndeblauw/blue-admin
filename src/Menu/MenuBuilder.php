@@ -54,12 +54,14 @@ class MenuBuilder
      * @param array<int, array<string, mixed>> $menu
      * @param string $activePosition
      * @param string $prefix
+     * @param ?string $parentAccent
      *
      * @return array<int, MenuItem>
      */
-    private function items(array $menu, string $activePosition, string $prefix = ''): array
+    private function items(array $menu, string $activePosition, string $prefix = '', ?string $parentAccent = null): array
     {
         $items = [];
+        $inheritedAccent = $parentAccent;
 
         foreach ($menu as $index => $entry) {
             $position = "{$prefix}{$index}";
@@ -72,15 +74,18 @@ class MenuBuilder
 
             if (isset($entry['header'])) {
                 $items[] = new MenuItem('header', $entry['header']);
+                $inheritedAccent = $entry['accent'] ?? $parentAccent;
 
                 continue;
             }
 
+            $accent = $entry['accent'] ?? $inheritedAccent;
+
             if (isset($entry['submenu'])) {
-                $children = $this->items($entry['submenu'], $activePosition, "{$position}.");
+                $children = $this->items($entry['submenu'], $activePosition, "{$position}.", $accent);
                 $isActive = in_array(true, array_column($children, 'active'), true);
 
-                $items[] = new MenuItem('group', $entry['title'] ?? '', null, $entry['icon'] ?? null, $isActive, $children);
+                $items[] = new MenuItem('group', $entry['title'] ?? '', null, $entry['icon'] ?? null, $isActive, $children, $accent);
 
                 continue;
             }
@@ -91,6 +96,7 @@ class MenuBuilder
                 $this->url($entry['link'] ?? ''),
                 $entry['icon'] ?? null,
                 $position === $activePosition,
+                accent: $accent,
             );
         }
 

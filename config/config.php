@@ -10,6 +10,14 @@ return [
         'inset' => false,
     ],
 
+    'theme' => [
+        // Greys: 'zinc', 'slate', 'gray', 'neutral', 'stone', 'mauve', 'olive', 'mist' or 'taupe'
+        'base' => 'zinc',
+        // Any Tailwind colour, e.g. 'lime'. A menu item, group or header can set its own 'accent',
+        // which also applies to everything below it. Null keeps the accent of your own CSS
+        'accent' => null,
+    ],
+
     // Vite entry points for the admin. They must contain Tailwind and the Flux styles
     'assets' => ['resources/css/app.css', 'resources/js/app.js'],
 

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 class AdminLayoutTest extends TestCase
 {
@@ -193,6 +194,43 @@ class AdminLayoutTest extends TestCase
         $this->assertSame([], $this->texts($html, 'h1'));
     }
 
+    #[DataProvider('layouts')]
+    public function test_the_page_takes_the_accent_of_the_active_menu_item(string $navigation, bool $secondary, bool $inset): void
+    {
+        config()->set('blue-admin.layout', compact('navigation', 'secondary', 'inset'));
+        config()->set('blue-admin.theme.accent', 'lime');
+        config()->set('blue-admin.menu.1.accent', 'sky');
+
+        $this->assertStringContainsString('--color-accent:var(--color-sky-600)', $this->layoutClasses('admin/orders/1/edit'));
+        $this->assertStringContainsString('--color-accent:var(--color-lime-400)', $this->layoutClasses('admin'));
+        $this->assertStringContainsString('--color-accent:var(--color-lime-400)', $this->layoutClasses('admin/unknown'));
+    }
+
+    public function test_without_a_theme_the_colours_of_the_app_stay(): void
+    {
+        $this->assertStringNotContainsString('--color-accent', $this->layoutClasses('admin'));
+        $this->assertStringNotContainsString('--color-zinc', $this->visit('admin')->documentElement->className);
+    }
+
+    #[TestWith(['slate'])]
+    #[TestWith(['gray'])]
+    #[TestWith(['neutral'])]
+    #[TestWith(['stone'])]
+    #[TestWith(['mauve'])]
+    #[TestWith(['olive'])]
+    #[TestWith(['mist'])]
+    #[TestWith(['taupe'])]
+    public function test_a_base_replaces_every_shade_of_zinc(string $base): void
+    {
+        config()->set('blue-admin.theme.base', $base);
+
+        $classes = $this->visit('admin')->documentElement->className;
+
+        foreach ([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as $shade) {
+            $this->assertStringContainsString("[--color-zinc-{$shade}:var(--color-{$base}-{$shade})]", $classes);
+        }
+    }
+
     public function test_views_can_still_push_to_the_header_and_script_stacks(): void
     {
         $this->page = <<<'BLADE'
@@ -225,6 +263,11 @@ class AdminLayoutTest extends TestCase
 
         $this->assertStringContainsString('Page content', $html->body->textContent);
         $this->assertNull($html->querySelector('form[action$="/logout"]'));
+    }
+
+    private function layoutClasses(string $path): string
+    {
+        return $this->visit($path)->querySelector('[data-layout]')->className;
     }
 
     private function visit(string $path): HTMLDocument
