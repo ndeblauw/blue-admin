@@ -2,6 +2,7 @@
 
 namespace Ndeblauw\BlueAdmin\View\Components;
 
+use BackedEnum;
 use Illuminate\Support\Facades\Session;
 use Illuminate\View\Component as BaseComponent;
 
@@ -57,6 +58,46 @@ abstract class Component extends BaseComponent
         $template = property_exists($this, 'template') ? ($this->template ?? static::TEMPLATE) : static::TEMPLATE;
 
         return view('BlueAdminFormelements::'.$template);
+    }
+
+    /** Returns the submitted or current value as the text that a form posts. */
+    public function selectedValue(): ?string
+    {
+        $value = $this->disabled ? $this->value : old($this->name, $this->value);
+
+        if ($value instanceof BackedEnum) {
+            $value = $value->value;
+        }
+
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+
+        return $value === null || $value === '' ? null : (string) $value;
+    }
+
+    public function isSelected(int|string $option): bool
+    {
+        $value = $this->selectedValue();
+
+        return $value !== null && $option == $value;
+    }
+
+    /**
+     * A current value that is not an option is added, because saving would otherwise change it.
+     *
+     * @return array<int|string, string>
+     */
+    public function optionsWithCurrent(): array
+    {
+        $options = collect($this->options)->all();
+        $value = $this->selectedValue();
+
+        if ($value === null || array_filter(array_keys($options), $this->isSelected(...))) {
+            return $options;
+        }
+
+        return $options + [$value => $value];
     }
 
     protected function getOptionsFromSource(string $source = null)

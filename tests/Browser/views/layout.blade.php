@@ -9,7 +9,9 @@
 <body>
     {{ $slot }}
     @livewireScripts
-    @fluxScripts
+    @unless(request()->boolean('noflux'))
+        @fluxScripts
+    @endunless
     @stack('blueadmin_scripts')
 </body>
 </html>

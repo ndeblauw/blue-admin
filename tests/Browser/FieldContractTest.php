@@ -67,7 +67,7 @@ class FieldContractTest extends DuskTestCase
     public function test_switching_a_boolean_off_submits_zero(): void
     {
         $this->browse(function (Browser $browser): void {
-            $browser->visit('/demo/1/edit')->uncheck('#active');
+            $browser->visit('/demo/1/edit')->click('#active');
 
             $this->assertEquals(['active' => '0'] + $this->edited, $this->submit($browser));
         });
@@ -81,6 +81,16 @@ class FieldContractTest extends DuskTestCase
                 ->waitForText('This title is not allowed.');
 
             $this->assertEquals($this->edited, $this->submit($browser));
+        });
+    }
+
+    public function test_saving_without_flux_javascript_keeps_all_values(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $submitted = $this->submit($browser->visit('/demo/1/edit?noflux=1'));
+
+            $keys = ['active', 'locked_flag'];
+            $this->assertEquals(Arr::only($this->edited, $keys), Arr::only($submitted, $keys));
         });
     }
 }

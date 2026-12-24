@@ -2,6 +2,7 @@
 
 namespace Ndeblauw\BlueAdmin\Tests;
 
+use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Ndeblauw\BlueAdmin\FormDataBinder;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class FieldViewsTest extends TestCase
 {
@@ -59,6 +61,64 @@ class FieldViewsTest extends TestCase
         $this->assertSame(['&lt;b&gt;'], $this->texts($html, 'textarea'));
     }
 
+    /** @return array<string, array{mixed, array<int, string>, ?string}> */
+    public static function currentValues(): array
+    {
+        return [
+            'false' => [false, [1 => 'Yes', 0 => 'No'], '0'],
+            'enum' => [FieldKind::Agency, ['funding' => 'Funding', 'agency' => 'Agency'], 'agency'],
+            'decimal' => ['10.00', [5 => 'Five', 10 => 'Ten'], '10'],
+            'null next to a zero option' => [null, [0 => 'Zero', 1 => 'One'], null],
+            'missing from the options' => [9, [1 => 'One', 2 => 'Two'], '9'],
+        ];
+    }
+
+    /** @param array<int|string, string> $options */
+    #[DataProvider('currentValues')]
+    public function test_saving_without_changes_keeps_the_value(mixed $value, array $options, ?string $selected): void
+    {
+        $record = new FieldRecord(['kind' => $value]);
+        View::share('demoOptions', $options);
+
+        $select = $this->field('<x-ba-select name="kind" :options="$demoOptions" />', $record);
+        $this->assertSame([$selected ?? ''], $this->values($select, 'select[name="kind"] option[selected]'));
+
+        $radios = $this->field('<x-ba-radiobuttons name="kind" :options="$demoOptions" />', $record);
+        $this->assertSame($selected === null ? [] : [$selected], $this->values($radios, 'ui-radio-group[name="kind"] ui-radio[checked]'));
+    }
+
+    public function test_a_select_can_offer_an_empty_option(): void
+    {
+        $html = $this->field('<x-ba-select name="kind" :options="[1 => \'One\']" allow-null-option />', new FieldRecord(['kind' => 1]));
+
+        $this->assertSame(['', '1'], $this->values($html, 'option'));
+        $this->assertSame(['1'], $this->values($html, 'option[selected]'));
+    }
+
+    public function test_a_boolean_keeps_its_value_until_flux_is_loaded(): void
+    {
+        $record = new FieldRecord(['active' => true]);
+
+        $hidden = $this->field('<x-ba-boolean name="active" />', $record)->querySelector('input[type="hidden"][name="active"]');
+        $this->assertSame('1', $hidden->getAttribute('value'));
+        $this->assertTrue($hidden->hasAttribute('x-init'));
+
+        $html = $this->field('<x-ba-boolean name="active" disabled />', $record);
+        $hidden = $html->querySelector('input[type="hidden"][name="active"]');
+        $this->assertSame('1', $hidden->getAttribute('value'));
+        $this->assertFalse($hidden->hasAttribute('x-init'));
+        $this->assertFalse($html->querySelector('ui-checkbox')->hasAttribute('name'));
+    }
+
+    /** @return array<int, ?string> */
+    private function values(HTMLDocument $html, string $selector): array
+    {
+        return array_map(
+            fn (Element $element): ?string => $element->getAttribute('value'),
+            iterator_to_array($html->querySelectorAll($selector)),
+        );
+    }
+
     /**
      * @param string $blade
      * @param ?Model $record
@@ -94,4 +154,10 @@ class FieldViewsTest extends TestCase
 class FieldRecord extends Model
 {
     protected $guarded = [];
+}
+
+enum FieldKind: string
+{
+    case Funding = 'funding';
+    case Agency = 'agency';
 }
