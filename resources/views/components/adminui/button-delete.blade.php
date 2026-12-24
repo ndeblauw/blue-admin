@@ -1,49 +1,22 @@
-<div x-data="{ initial: true, deleting: false }" class="text-sm flex items-center">
-    <button
-        x-on:click.prevent="deleting = true; initial = false"
-        x-show="initial"
-        x-on:deleting.window="$el.disabled = true"
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 transform scale-90"
-        x-transition:enter-end="opacity-100 transform scale-100"
-        class="inline-flex justify-center items-center w-24 py-2 bg-gray-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-500 active:bg-gray-900 focus:outline-none focus:border-gray-900 focus:ring ring-gray-300 disabled:opacity-25"
-    >
-        {{ $buttonText }}
-    </button>
+@php($modal = 'delete-'.md5($action))
+<div>
+    <flux:modal.trigger :name="$modal">
+        <flux:button icon="trash" size="sm">{{ $buttonText }}</flux:button>
+    </flux:modal.trigger>
 
-    <div
-        x-show="deleting"
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 transform scale-90"
-        x-transition:enter-end="opacity-100 transform scale-100"
-        x-transition:leave="transition ease-in duration-150"
-        x-transition:leave-start="opacity-100 transform scale-100"
-        x-transition:leave-end="opacity-0 transform scale-90"
-        class="flex items-center space-x-3"
-        x-cloak
-    >
-        <span class="text-gray-700 ml-4">@lang('Are you sure?')</span>
-
-        <form x-on:submit="$dispatch('deleting')" method="post" action="{{ $action }}">
+    <flux:modal :name="$modal" class="max-w-sm">
+        <form method="POST" action="{{ $action }}" x-data="{ submitting: false }" x-on:submit="submitting = true">
             @csrf
-            @method('delete')
+            @method('DELETE')
 
-            <button
-                x-on:click="$el.form.submit()"
-                x-on:deleting.window="$el.disabled = true"
-                type="submit"
-                class="text-white px-4 py-2 rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-50"
-            >
-                @lang('Yes')
-            </button>
+            <flux:heading size="lg">{{ __('Are you sure?') }}</flux:heading>
 
-            <button
-                x-on:click.prevent="deleting = false; setTimeout(() => { initial = true }, 150)"
-                x-on:deleting.window="$el.disabled = true"
-                class="text-white w-24 py-2 rounded-md bg-gray-300 hover:bg-gray-400 disabled:opacity-50"
-            >
-                @lang('No')
-            </button>
+            <div class="mt-6 flex justify-end gap-2">
+                <flux:modal.close>
+                    <flux:button variant="ghost">{{ __('No') }}</flux:button>
+                </flux:modal.close>
+                <flux:button type="submit" variant="danger" x-bind:disabled="submitting">{{ __('Yes') }}</flux:button>
+            </div>
         </form>
-    </div>
+    </flux:modal>
 </div>

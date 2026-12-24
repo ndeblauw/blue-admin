@@ -57,6 +57,13 @@ abstract class DuskTestCase extends TestCase
         $router->get('demo/create', fn () => view('demo::form', ['record' => null]));
         $router->get('demo/1/edit', fn () => view('demo::form', ['record' => DemoRecord::filled()]));
 
+        $router->get('demo/delete', fn () => view('demo::delete'));
+        $router->delete('demo/{id}', function (string $id) {
+            file_put_contents($this->submittedPath(), json_encode($id));
+
+            return 'Deleted';
+        });
+
         $router->post('demo', function (Request $request) {
             if ($request->query('fail')) {
                 return back()->withInput()->withErrors(['title' => 'This title is not allowed.']);

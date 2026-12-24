@@ -9,16 +9,26 @@ All notable changes to `blue-admin` will be documented in this file
 - Breaking: `fluxmenu` is replaced by `menu`, which now also takes `['separator' => true]`, links with a query string and external links. Menu icons are Heroicon names; `fa-*` names keep working.
 - Breaking: the config keys `vite`, `livewire_v3`, `livewire_v4`, `flux-layout` and `flux-version` are gone. Set `assets` to the Vite entry points of the admin.
 - Breaking: `<x-ba-admin-sidebar>`, `<x-ba-admin-topbar>` and `<x-ba-fluxadmin-header>` are removed.
+- Breaking: the form fields, the index, create, edit and show pages and the delete button are rebuilt with Flux. Labels are above the fields. The fields post the same names and values as in 1.x.
+- Breaking: the views `BlueAdminGeneric::old.*` are removed. `BlueAdminGeneric::flux.*` still works but is deprecated: use `BlueAdminGeneric::index`, `create`, `edit` and `show`. `BlueAdminGeneric::flux.index` still accepts your own `$models` and goes in 3.0.
+- Breaking: every resource uses the paginated index table. `$use_ajax_index` and custom `index_api` views are ignored. `$use_livewire_index` only decides whether a custom index view receives `$models`.
+- Breaking: index columns that are not in the database, such as accessors, are shown but cannot be sorted or searched. Set `sortable` or `searchable` on the column to decide yourself, for example for a `withCount()` column.
+- The AJAX index endpoint `blueadmin.api.index` is deprecated and will be removed in 3.0.
+- A select, radio group, tag or checkbox field shows a current value that is not in its options, so saving no longer changes it. After a validation error, cleared tags and checkboxes stay cleared.
+- `<x-ba-tagselect disabled>` now works, and `<x-ba-checkboxes>` accepts an array of `values`.
+- The delete button asks for confirmation in a dialog.
+- The show page displays enums and arrays, and works for a user model without `isAdmin()`.
+- The config key `flux` now only selects the rich text editor.
 - Menu items with a `permission` are now also hidden inside submenus, and the most specific matching link is the active one.
 - Breadcrumbs use the `title_field` of the config class and no longer fail on a missing record.
 
 - Security: the Filepond and TinyMCE upload routes now need a login (#37, #38). Set `upload_middleware` in the config when the login check needs other middleware first, for example in a multi-tenant app.
 - Security: TinyMCE uploads must be images and are stored under a generated filename (#37).
 
-- Add an opt-in paginated Livewire index table (`$use_livewire_index = true`). Resources that do not opt in behave as before.
+- Add a paginated Livewire index table.
 - Upgrade note: with `use_model_policies` enabled, `policyCheck()` now also enforces policies that Laravel resolves through the Gate (`Gate::policy()`, `#[UsePolicy]`, policy name guessing), not only `app/Policies/{Model}Policy.php`. Such policies were skipped before and can now return a 403.
 - Upgrade note: `BlueAdminModel` gains the public methods `getUseLivewireIndex()`, `getLivewireIndexColumns()`, `getDefaultSortColumn()`, `getDefaultSortDirection()`, `indexQuery(Builder)` and `applyIndexSearch(Builder, string, string)`, and reads the optional properties `$defaultSortColumn` and `$defaultSortDirection`. A config class that already defines one of these with another signature, or as a private property, must be renamed.
-- When opting in, a custom `admin.{models}.index` view is used as fallback for `index_livewire`. It no longer receives `$models`, so render `<livewire:ba-index-table>` in it or add an `index_livewire` view instead.
+- With `$use_livewire_index = true`, a custom `admin.{models}.index` view is used as fallback for `index_livewire`. It no longer receives `$models`, so render `<livewire:ba-index-table>` in it or add an `index_livewire` view instead.
 
 ## 1.0.0 - 201X-XX-XX
 

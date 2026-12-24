@@ -6,7 +6,7 @@ trait GetRoutesTrait
 {
     public function getBackOrIndexUrl()
     {
-        return session()->get('blueadmin.returnpath', $this->getIndexUrl());
+        return session()->get('blueadmin.returnpath') ?: $this->getIndexUrl();
     }
 
     public function getIndexUrl(): string

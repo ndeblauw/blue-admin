@@ -18,7 +18,7 @@ return [
 
     'ckeditor' => true,
 
-    // Selects the generic views until all of them use Flux
+    // Selects the rich text editor: true for the Flux editor, false for TinyMCE
     'flux' => false,
 
     'font' => [
