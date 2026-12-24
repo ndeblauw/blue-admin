@@ -49,6 +49,7 @@ class BlueAdminServiceProvider extends ServiceProvider
         Blade::component('ba-button', View\Components\Adminui\Button::class);
         Blade::component('ba-delete-button', View\Components\Adminui\DeleteButton::class);
         Blade::component('ba-show-info', View\Components\Adminui\ShowInfo::class);
+        Blade::component('ba-icon', View\Components\Adminui\Icon::class);
 
         // Basic building blocks for admin forms
         Blade::component('ba-hidden', View\Components\Formelements\Hidden::class);
