@@ -1,17 +1,27 @@
-<div class="space-y-6 sm:space-y-5">
-    <div class="sm:grid sm:grid-cols-6 sm:gap-4 sm:items-start sm:pt-5">
-        @include('BlueAdminFormelements::_label')
-        <div class="mt-1 sm:mt-0 sm:col-span-5">
-            <input
-                type="{{$type}}"
-                name="{{$name}}"
-                id="{{ $id }}"
-                value="{{ old($name, $value) }}"
-                class="max-w-lg block w-full shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:max-w-lg sm:text-sm {{ $errors->first($name) ? 'border-red-300' : 'border-gray-300' }} rounded-md"
-                {{ $required ? 'required' : '' }}
-                {{$disabled}}
-            >
-            @include('BlueAdminFormelements::_errorandcomment')
-        </div>
-    </div>
-</div>
+@php
+    $attributesOfPicker = new \Illuminate\View\ComponentAttributeBag([
+        'id' => $id,
+        'name' => $disabled ? null : $name,
+        'value' => $selectedValue(),
+        'disabled' => (bool) $disabled,
+        'clearable' => true,
+    ]);
+@endphp
+{{-- The clear button of Flux needs an Alpine scope around it. --}}
+<flux:field x-data class="max-w-2xl py-3">
+    @include('BlueAdminFormelements::_label')
+    @unless($disabled)
+        @include('BlueAdminFormelements::_fallback', ['element' => "ui-{$picker}", 'values' => $selectedValue() ?? '', 'loaded' => ''])
+    @endunless
+    @switch($picker)
+        @case('date-picker')
+            <flux:date-picker :attributes="$attributesOfPicker" />
+            @break
+        @case('time-picker')
+            <flux:time-picker type="input" :attributes="$attributesOfPicker" />
+            @break
+        @default
+            <flux:datetime-picker time="input" :attributes="$attributesOfPicker" />
+    @endswitch
+    @include('BlueAdminFormelements::_errorandcomment')
+</flux:field>

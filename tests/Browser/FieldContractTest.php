@@ -105,12 +105,50 @@ class FieldContractTest extends DuskTestCase
         });
     }
 
+    public function test_date_fields_are_flux_pickers(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $browser->visit('/demo/1/edit')
+                ->assertPresent('ui-date-picker#day')
+                ->assertPresent('ui-time-picker#hour')
+                ->assertPresent('ui-datetime-picker#starts_at');
+        });
+    }
+
+    public function test_any_minute_can_be_typed(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $browser->visit('/demo/1/edit')
+                ->click('#hour [data-flux-minute-input]')
+                ->keys('#hour [data-flux-minute-input]', '{numpad3}', '{numpad7}')
+                ->tap(fn (Browser $browser) => $browser->script("document.querySelector('#starts_at button').click()"))
+                ->waitFor('#starts_at dialog [data-flux-minute-input]')
+                ->click('#starts_at dialog [data-flux-minute-input]')
+                ->keys('#starts_at dialog [data-flux-minute-input]', '{numpad4}', '{numpad1}')
+                ->click('#starts_at [data-flux-datetime-picker-select]');
+
+            $this->assertEquals(['hour' => '09:37', 'starts_at' => '2027-01-31T09:41'] + $this->edited, $this->submit($browser));
+        });
+    }
+
+    public function test_clearing_dates_submits_empty_strings(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $browser->visit('/demo/1/edit')
+                ->click('#day [aria-label^="Clear"]')
+                ->click('#hour [aria-label^="Clear"]')
+                ->click('#starts_at [aria-label^="Clear"]');
+
+            $this->assertEquals(['day' => '', 'hour' => '', 'starts_at' => ''] + $this->edited, $this->submit($browser));
+        });
+    }
+
     public function test_saving_without_flux_javascript_keeps_all_values(): void
     {
         $this->browse(function (Browser $browser): void {
             $submitted = $this->submit($browser->visit('/demo/1/edit?noflux=1'));
 
-            $keys = ['active', 'locked_flag', 'flags', 'tags', 'locked_tags'];
+            $keys = ['active', 'locked_flag', 'flags', 'tags', 'locked_tags', 'day', 'hour', 'starts_at'];
             $this->assertEquals(Arr::only($this->edited, $keys), Arr::only($submitted, $keys));
         });
     }

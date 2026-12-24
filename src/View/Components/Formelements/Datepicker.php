@@ -10,6 +10,7 @@ class Datepicker extends Component
     public bool $onlyDate;
     public bool $onlyTime;
     public string $type;
+    public string $picker;
 
     public function __construct(
         string $name,
@@ -32,6 +33,8 @@ class Datepicker extends Component
         $this->onlyTime = $onlyTime ? true : false;
 
         $this->type = $onlyDate ? 'date' : ($onlyTime ? 'time' : 'datetime-local');
+
+        $this->picker = $onlyDate ? 'date-picker' : ($onlyTime ? 'time-picker' : 'datetime-picker');
 
         $dateValue = \Carbon\Carbon::parse($this->value);
 
