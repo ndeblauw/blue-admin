@@ -8,7 +8,13 @@
 
         window.blueAdminRichText = true;
 
-        const labels = @js(['alt' => __('Description for people who cannot see the image'), 'caption' => __('Caption')]);
+        const labels = @js([
+            'alt' => __('Description for people who cannot see the image'),
+            'caption' => __('Caption'),
+            'uploading' => __('Uploading the image. Wait until it is ready before saving.'),
+            'failed' => __('The image could not be uploaded.'),
+        ]);
+        const uploadUrl = @js(route('rich-text-images.store', absolute: false));
         const media = 'img, iframe, video, audio, oembed';
 
         // Flux does not expose the classes of Tiptap, but Tiptap only reads these properties of an extension.
@@ -121,19 +127,26 @@
             };
         };
 
-        const keptMedia = keptNode('keptMedia', {
+        /** Markdown has no place for the data of an image. */
+        const canKeep = (isMarkdown) => (element) => {
+            const images = [element, ...element.querySelectorAll('img')].filter((child) => child.localName === 'img');
+
+            return ! isMarkdown || ! images.some((image) => /^(data|blob|file):/i.test(image.getAttribute('src') ?? ''));
+        };
+
+        const keptMedia = (isMarkdown) => keptNode('keptMedia', {
             group: 'block',
             parseHTML: () => [
-                { tag: 'figure', getAttrs: (figure) => (figure.querySelector(media) && ! figure.querySelector('table') ? null : false) },
+                { tag: 'figure', getAttrs: (figure) => (figure.querySelector(media) && ! figure.querySelector('table') && canKeep(isMarkdown)(figure) ? null : false) },
                 ...['iframe', 'video', 'audio', 'oembed'].map((tag) => ({ tag })),
             ],
             addNodeView: () => mediaView,
         });
 
-        const keptImage = keptNode('keptImage', {
+        const keptImage = (isMarkdown) => keptNode('keptImage', {
             group: 'inline',
             inline: true,
-            parseHTML: () => [{ tag: 'img[src]' }],
+            parseHTML: () => [{ tag: 'img[src]', getAttrs: (image) => (canKeep(isMarkdown)(image) ? null : false) }],
         });
 
         /** The one of Flux drops justified text. */
@@ -170,11 +183,12 @@
                 return;
             }
 
-            detail.registerExtensions([keptMedia, keptImage]);
+            const isMarkdown = field.dataset.baEditor === 'markdown';
+            detail.registerExtensions([keptMedia(isMarkdown), keptImage(isMarkdown)]);
             ['table', 'tableRow', 'tableHeader', 'tableCell'].forEach((name) => detail.enableExtension(name));
             detail.init(({ editor }) => keepLinksAsTheyAre(editor));
 
-            if (field.dataset.baEditor === 'html') {
+            if (! isMarkdown) {
                 detail.registerExtension(textAlign);
 
                 return;
@@ -183,12 +197,97 @@
             ['textAlign', 'underline', 'highlight', 'subscript', 'superscript'].forEach((name) => detail.disableExtension(name));
         });
 
+        const uploadImage = async (field, editor, file) => {
+            const status = field.querySelector('[role="status"]');
+            const body = new FormData();
+            body.append('file', file);
+            field.uploads = (field.uploads ?? 0) + 1;
+            status.textContent = labels.uploading;
+            let error = '';
+
+            try {
+                const response = await fetch(uploadUrl, {
+                    method: 'POST',
+                    body,
+                    headers: { Accept: 'application/json', 'X-CSRF-TOKEN': field.closest('form')?.querySelector('[name="_token"]')?.value ?? '' },
+                });
+                const result = await response.json();
+
+                if (response.ok) {
+                    const figure = document.createElement('figure');
+                    const image = figure.appendChild(document.createElement('img'));
+                    image.setAttribute('data-media', result.uuid);
+                    image.setAttribute('src', result.url);
+                    image.setAttribute('alt', '');
+                    editor.commands.insertContent({ type: 'keptMedia', attrs: { html: figure.outerHTML } });
+                } else {
+                    error = result.errors?.file?.[0] ?? labels.failed;
+                }
+            } catch {
+                error = labels.failed;
+            }
+
+            field.uploads--;
+            status.textContent = error || (field.uploads ? labels.uploading : '');
+        };
+
+        const addUploads = (field, editor) => {
+            const input = field.querySelector('[data-ba-image-file]');
+            const imagesIn = (data) => [...(data?.files ?? [])].filter((file) => file.type.startsWith('image/'));
+            const upload = (files) => editor.isEditable && files.forEach((file) => uploadImage(field, editor, file));
+
+            input?.addEventListener('change', () => {
+                upload([...input.files]);
+                input.value = '';
+            });
+            field.querySelector('[data-ba-image]')?.addEventListener('click', () => input.click());
+
+            // Without this an upload that is not ready would be missing in the saved text.
+            field.closest('form')?.addEventListener('submit', (event) => field.uploads && event.preventDefault());
+
+            editor.setOptions({
+                editorProps: {
+                    ...editor.options.editorProps,
+                    handlePaste: (view, event) => {
+                        const images = imagesIn(event.clipboardData);
+
+                        // Copied text from Word or Excel also comes with a picture of that text.
+                        if (! input || images.length === 0 || event.clipboardData.types.includes('text/plain')) {
+                            return false;
+                        }
+
+                        upload(images);
+
+                        return true;
+                    },
+                    handleDrop: (view, event, slice, isMoved) => {
+                        if (isMoved || ! event.dataTransfer?.files.length) {
+                            return false;
+                        }
+
+                        // The browser would leave the form to open the file.
+                        event.preventDefault();
+
+                        if (input) {
+                            const position = view.posAtCoords({ left: event.clientX, top: event.clientY });
+                            position && editor.commands.setTextSelection(position.pos);
+                            upload(imagesIn(event.dataTransfer));
+                        }
+
+                        return true;
+                    },
+                },
+            });
+        };
+
         document.addEventListener('flux:editor:ready', ({ target, detail: { editor } }) => {
             const heading = target.querySelector('[data-ba-heading]');
 
             if (! heading) {
                 return;
             }
+
+            addUploads(target, editor);
 
             const showHeading = () => {
                 heading.value = editor.isActive('heading') ? editor.getAttributes('heading').level : 0;

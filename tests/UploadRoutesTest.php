@@ -22,14 +22,15 @@ class UploadRoutesTest extends TestCase
         return [
             'filepond upload' => ['POST', 'filepond.upload'],
             'filepond delete' => ['DELETE', 'filepond.delete'],
-            'tinymce upload' => ['POST', 'tinymce.upload'],
+            'rich text image upload' => ['POST', 'rich-text-images.store'],
+            'rich text image' => ['GET', 'rich-text-images.show'],
         ];
     }
 
     #[DataProvider('uploadRoutes')]
     public function test_guests_cannot_use_the_upload_routes(string $method, string $route): void
     {
-        $this->json($method, route($route))->assertUnauthorized();
+        $this->json($method, route($route, ['uuid' => 'x']))->assertUnauthorized();
     }
 
     #[DataProvider('uploadRoutes')]
@@ -53,30 +54,52 @@ class UploadRoutesTest extends TestCase
         $this->assertFileExists(Crypt::decryptString($response->getContent()));
     }
 
-    public function test_tinymce_ignores_the_client_filename(): void
+    public function test_an_uploaded_rich_text_image_can_be_shown(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
-        $location = $this->actingAs(new User)
-            ->postJson(route('tinymce.upload'), ['file' => UploadedFile::fake()->image('logo.png')])
+        $image = $this->actingAs(new User)
+            ->postJson(route('rich-text-images.store'), ['file' => UploadedFile::fake()->image('logo.png')])
+            ->assertCreated()
+            ->json();
+
+        $this->assertSame(route('rich-text-images.show', $image['uuid']), $image['url']);
+        $this->get($image['url'])
             ->assertOk()
-            ->json('location');
-
-        $this->assertStringStartsWith('/storage/tinymce_uploads/', $location);
-        $this->assertStringNotContainsString('logo', $location);
-        Storage::disk('public')->assertExists(str_replace('/storage/', '', $location));
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 
-    public function test_tinymce_rejects_files_that_are_not_images(): void
+    /** @return array<string, array{UploadedFile}> */
+    public static function otherFiles(): array
     {
-        Storage::fake('public');
+        return [
+            'php' => [UploadedFile::fake()->create('shell.php', 1)],
+            'php with the name of an image' => [new UploadedFile(__FILE__, 'shell.png', 'image/png', test: true)],
+            'svg' => [UploadedFile::fake()->createWithContent('image.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')],
+        ];
+    }
+
+    #[DataProvider('otherFiles')]
+    public function test_only_images_can_be_uploaded_for_rich_text(UploadedFile $file): void
+    {
+        Storage::fake('local');
 
         $this->actingAs(new User)
-            ->postJson(route('tinymce.upload'), ['file' => UploadedFile::fake()->create('shell.php', 1)])
+            ->postJson(route('rich-text-images.store'), ['file' => $file])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('file');
 
-        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_an_unknown_rich_text_image_is_not_found(): void
+    {
+        Storage::fake('local');
+        $this->actingAs(new User);
+
+        $this->get(route('rich-text-images.show', '0b8f7a52-6f0e-4b7e-9a59-3f1f0c1d2e3f'))->assertNotFound();
+        $this->get(route('rich-text-images.show', 'other'))->assertNotFound();
     }
 
     protected function useTenantUploadMiddleware($app): void

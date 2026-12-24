@@ -12,8 +12,9 @@ Route::middleware('web')->group( function() {
             Route::delete('/', [Ndeblauw\BlueAdmin\Http\Controllers\FilepondController::class, 'delete'])->name('filepond.delete');
         });
 
-        // Tinymce image upload
-        Route::post('blueadmin/tinymce/upload', Ndeblauw\BlueAdmin\Http\Controllers\TinymceImageUploadController::class)->name('tinymce.upload');
+        // Images in the rich text editor
+        Route::post('blueadmin/rich-text-images', [Ndeblauw\BlueAdmin\Http\Controllers\RichTextImageController::class, 'store'])->name('rich-text-images.store');
+        Route::get('blueadmin/rich-text-images/{uuid}', [Ndeblauw\BlueAdmin\Http\Controllers\RichTextImageController::class, 'show'])->name('rich-text-images.show');
     });
 
     // Login-as needs a middleware that checks the signed-in user may impersonate. The

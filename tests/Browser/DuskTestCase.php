@@ -50,6 +50,8 @@ abstract class DuskTestCase extends TestCase
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('b', 32)));
         $app['config']->set('app.debug', true);
         $app['config']->set('session.driver', 'file');
+        $app['config']->set('blue-admin.upload_middleware', []);
+        $app['config']->set('filesystems.disks.local.root', sys_get_temp_dir().'/blue-admin-demo-files');
     }
 
     protected function defineWebRoutes($router): void

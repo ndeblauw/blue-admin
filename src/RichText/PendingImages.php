@@ -2,7 +2,7 @@
 
 namespace Ndeblauw\BlueAdmin\RichText;
 
-use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -38,7 +38,7 @@ class PendingImages
         }
     }
 
-    public function disk(): Filesystem
+    public function disk(): FilesystemAdapter
     {
         return Storage::disk($this->diskName());
     }

@@ -60,7 +60,6 @@ class FieldViewsTest extends TestCase
             'date' => ['<x-ba-datepicker name="field" />'],
             'info' => ['<x-ba-info label="Field" value="One" />'],
             'upload' => ['<x-ba-mediafile name="field" />'],
-            'rich text with images' => ['<x-ba-tinymceimage name="field" />'],
         ];
     }
 

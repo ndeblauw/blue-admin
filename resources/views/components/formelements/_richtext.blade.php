@@ -32,6 +32,10 @@
         <flux:editor.blockquote />
         <flux:editor.separator />
         <flux:editor.link />
+        @if($isMarkdown)
+            <flux:editor.button icon="photo" tooltip="{{ __('Add image') }}" data-ba-image />
+            <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" data-ba-image-file aria-label="{{ __('Add image') }}" hidden>
+        @endif
         <flux:dropdown>
             <flux:editor.button icon="table-cells" tooltip="{{ __('Table') }}" />
             <flux:menu>
@@ -52,5 +56,6 @@
         <flux:editor.undo />
         <flux:editor.redo />
     </flux:editor.toolbar>
+    <p role="status" class="border-b border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 empty:hidden dark:border-white/10 dark:text-zinc-400"></p>
     <flux:editor.content />
 </flux:editor>
