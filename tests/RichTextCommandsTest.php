@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Ndeblauw\BlueAdmin\RichText\ContentComparison;
 use Ndeblauw\BlueAdmin\Traits\HasRichText;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -110,6 +111,29 @@ class RichTextCommandsTest extends TestCase
         $this->assertSame("![A](media:{$media->uuid})\n\nx ![](media:{$media->uuid})", $article->body_md);
         $this->assertSame([], Storage::disk('local')->allFiles());
         Http::assertSentCount(1);
+    }
+
+    public function test_a_server_that_asks_to_wait_is_tried_again(): void
+    {
+        Sleep::fake();
+        Http::fake(['https://93.184.216.34/a.png' => Http::sequence()->push('', 429, ['Retry-After' => '7'])->push('', 429)->push($this->png())]);
+        $this->article('<p><img src="https://93.184.216.34/a.png"></p>');
+
+        $this->import(['--images' => true])->assertSuccessful();
+
+        $this->assertCount(1, ImportedArticle::sole()->getMedia('rich-text'));
+        Sleep::assertSequence([Sleep::for(7)->seconds(), Sleep::for(30)->seconds()]);
+    }
+
+    public function test_a_server_that_keeps_refusing_is_given_up(): void
+    {
+        Sleep::fake();
+        Http::fake(['https://93.184.216.34/a.png' => Http::response('', 429)]);
+        $this->article('<p><img src="https://93.184.216.34/a.png"></p>');
+
+        $this->import(['--images' => true])->expectsOutputToContain('kept its address')->assertSuccessful();
+
+        Http::assertSentCount(4);
     }
 
     public function test_image_data_in_the_text_is_attached(): void

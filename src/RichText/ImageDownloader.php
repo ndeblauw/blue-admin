@@ -4,7 +4,9 @@ namespace Ndeblauw\BlueAdmin\RichText;
 
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Throwable;
 
 /** Gets images from addresses in stored texts, which can be written by anyone who could edit those texts. */
@@ -27,11 +29,7 @@ class ImageDownloader
             }
 
             try {
-                $response = Http::timeout(20)->connectTimeout(5)->withoutRedirecting()->withOptions([
-                    // Connects to the address that was checked, whatever the name resolves to later.
-                    'curl' => [CURLOPT_RESOLVE => [$address]],
-                    'progress' => fn (int $total, int $downloaded): bool => $downloaded > $this->pendingImages->maximumBytes(),
-                ])->get($url);
+                $response = $this->request($url, $address);
             } catch (Throwable) {
                 return null;
             }
@@ -44,6 +42,24 @@ class ImageDownloader
         }
 
         return null;
+    }
+
+    /** Waits and tries again when the server gets too many requests, which many images on one site can cause. */
+    private function request(string $url, string $address): Response
+    {
+        for ($attempt = 1; ; $attempt++) {
+            $response = Http::timeout(20)->connectTimeout(5)->withoutRedirecting()->withOptions([
+                // Connects to the address that was checked, whatever the name resolves to later.
+                'curl' => [CURLOPT_RESOLVE => [$address]],
+                'progress' => fn (int $total, int $downloaded): bool => $downloaded > $this->pendingImages->maximumBytes(),
+            ])->get($url);
+
+            if ($response->status() !== 429 || $attempt === 4) {
+                return $response;
+            }
+
+            Sleep::for(min(120, (int) $response->header('Retry-After') ?: 30))->seconds();
+        }
     }
 
     /** @return ?string The host, port and IP address in the format of curl, or null when the server is not on the internet. */
