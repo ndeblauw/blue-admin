@@ -12,15 +12,21 @@ jobs:
                 php: [8.4,8.5]
                 laravel: [13.*, 12.*]
                 stability: [prefer-stable]
+                livewire: [4.*]
                 include:
                     - laravel: 13.*
                       testbench: 11.*
                     - laravel: 12.*
                       testbench: 10.*
+                    - php: 8.4
+                      laravel: 13.*
+                      stability: prefer-stable
+                      livewire: 3.8.*
+                      testbench: 11.*
 
         runs-on: ubuntu-latest
 
-        name: P${{ matrix.php }} - L${{ matrix.laravel }} - ${{ matrix.stability }} - ubuntu-latest
+        name: P${{ matrix.php }} - L${{ matrix.laravel }} - LW${{ matrix.livewire }} - ${{ matrix.stability }} - ubuntu-latest
 
         steps:
             - name: Checkout code
@@ -45,7 +51,7 @@ jobs:
             - name: Install dependencies
               run: |
                   composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
-                  composer require "laravel/framework:${{ matrix.laravel }}" --no-interaction --no-update
+                  composer require "laravel/framework:${{ matrix.laravel }}" "livewire/livewire:${{ matrix.livewire }}" --no-interaction --no-update
                   composer require --dev "orchestra/testbench:${{ matrix.testbench }}" "orchestra/testbench-dusk:${{ matrix.testbench }}" --no-interaction --no-update
                   composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-audit --no-security-blocking
             - name: Execute tests
