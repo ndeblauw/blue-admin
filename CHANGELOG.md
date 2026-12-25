@@ -24,6 +24,8 @@ All notable changes to `blue-admin` will be documented in this file
 - The show page has its title and buttons in the header of the card, and cuts a long title off after one line. It has the key above the title, with buttons to copy the key and the link, and the dates in its footer. The key is no longer in the list, unless `$attributesToShow` names it. A value that is null or an empty string shows as "Empty".
 - The create and edit forms have their title in the header of the card. The edit form shows the name of the record, with its key above it.
 - Hide the breadcrumbs of your own page with `<x-ba-admin-layout :show-breadcrumbs="false">`.
+- The show page leaves out the attributes that the model hides, such as a password. Name them in `$attributesToShow` to show them.
+- Saving a form that was opened directly, or after logging in, returns to the index instead of the root of the site.
 - The show page displays enums and arrays, and works for a user model without `isAdmin()`.
 - Breaking: `<x-ba-textarea rte>` always uses the Flux editor. CKEditor and TinyMCE are gone, and the config keys `ckeditor` and `flux` are ignored. A field that is not edited posts the same HTML as before. An edit keeps images, figures, iframes, video, audio, tables, alignment and links, but drops `object`, `embed` and `div` elements, link titles, named anchors, ids, and other classes and inline styles.
 - Breaking: `<x-ba-tinymceimage>` and its upload route are removed. Use `<x-ba-textarea rte>` on a rich text field, see below.

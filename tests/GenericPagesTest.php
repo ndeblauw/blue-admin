@@ -6,12 +6,14 @@ use Dom\HTMLDocument;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Ndeblauw\BlueAdmin\Http\Controllers\AdminController;
 use Ndeblauw\BlueAdmin\Models\BlueAdminModel;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 
 class GenericPagesTest extends TestCase
@@ -147,6 +149,56 @@ class GenericPagesTest extends TestCase
         $this->assertNull($html->querySelector('[data-record-date]'));
     }
 
+    public function test_the_show_page_leaves_out_hidden_attributes(): void
+    {
+        Route::middleware('web')->group(function (): void {
+            Route::resource('admin/hiddenstagerecords', HiddenStageRecordController::class, ['as' => 'admin']);
+            Route::get('chosen/{id}', [ChosenStageRecordController::class, 'show']);
+        });
+
+        $this->assertSame(['Headline', 'Meta', 'Active'], $this->texts($this->visit('admin/hiddenstagerecords/1'), 'dl dt'));
+        $this->assertSame(['Headline', 'Stage'], $this->texts($this->visit('chosen/1'), 'dl dt'));
+    }
+
+    /** @return array<string, array{?string, string}> */
+    public static function returnPaths(): array
+    {
+        return [
+            'opened directly' => [null, '/admin/genericrecords'],
+            'from the index' => ['http://localhost/admin/genericrecords?search=a&page=2', '/admin/genericrecords?search=a&page=2'],
+            'from another page of the app' => ['http://localhost/reports', '/reports'],
+            'from the login page' => ['http://localhost/login', '/admin/genericrecords'],
+            'from another site' => ['https://example.com/page', '/admin/genericrecords'],
+        ];
+    }
+
+    #[DataProvider('returnPaths')]
+    public function test_saving_returns_to_the_page_before_the_form(?string $referer, string $expected): void
+    {
+        Route::get('login', fn () => null)->name('login');
+        $this->app->bind('App\\Http\\Requests\\GenericRecordRequest', GenericRecordRequest::class);
+        $headers = array_filter(['referer' => $referer]);
+
+        $this->withSession(['blueadmin.returnpath' => '/admin/others', '_previous' => ['url' => 'http://localhost/admin/others']]);
+        $this->get(route('admin.genericrecords.edit', $this->record), $headers)->assertOk();
+        $this->put(route('admin.genericrecords.update', $this->record), ['headline' => 'New'])->assertRedirect($expected);
+
+        $this->get(route('admin.genericrecords.create'), $headers)->assertOk();
+        $this->post(route('admin.genericrecords.store'), ['headline' => 'New'])->assertRedirect($expected);
+    }
+
+    public function test_a_validation_error_keeps_the_page_to_return_to(): void
+    {
+        $this->app->bind('App\\Http\\Requests\\GenericRecordRequest', GenericRecordRequest::class);
+        $edit = route('admin.genericrecords.edit', $this->record);
+
+        $this->get($edit, ['referer' => 'http://localhost/admin/genericrecords?page=2']);
+        $this->put(route('admin.genericrecords.update', $this->record), [], ['referer' => $edit])->assertRedirect($edit);
+        $this->get($edit, ['referer' => $edit]);
+
+        $this->put(route('admin.genericrecords.update', $this->record), ['headline' => 'New'])->assertRedirect('/admin/genericrecords?page=2');
+    }
+
     public function test_the_show_page_marks_empty_values_but_not_false_or_zero(): void
     {
         $this->record->forceFill(['headline' => '0', 'stage' => null, 'active' => false])->save();
@@ -265,4 +317,45 @@ class KeyedRecordConfig extends GenericRecordConfig
 class GenericRecordController extends AdminController
 {
     public const CONFIG = GenericRecordConfig::class;
+}
+
+class GenericRecordRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /** @return array<string, array<int, string>> */
+    public function rules(): array
+    {
+        return ['headline' => ['required']];
+    }
+}
+
+class HiddenStageRecord extends GenericRecord
+{
+    protected $table = 'generic_records';
+
+    protected $hidden = ['stage'];
+}
+
+class HiddenStageRecordConfig extends GenericRecordConfig
+{
+    public $CLASS = HiddenStageRecord::class;
+}
+
+class ChosenStageRecordConfig extends HiddenStageRecordConfig
+{
+    public $attributesToShow = ['headline', 'stage'];
+}
+
+class HiddenStageRecordController extends AdminController
+{
+    public const CONFIG = HiddenStageRecordConfig::class;
+}
+
+class ChosenStageRecordController extends AdminController
+{
+    public const CONFIG = ChosenStageRecordConfig::class;
 }

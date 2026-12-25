@@ -2,28 +2,34 @@
 
 namespace Ndeblauw\BlueAdmin\Traits;
 
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Str;
 
 trait AdminControllerReturnPathTrait
 {
     private function setReturnPathSessionVariable($id = null): void
     {
-        // remove get parameters, if any
-        $previousUrl = substr(
-            url()->previous(),
-            0,
-            strpos(url()->previous(), '?') ?: strlen(url()->previous())
-        );
+        $referer = (string) request()->headers->get('referer');
+        $previousUrl = Str::before($referer, '?');
 
-        if ($id === null && $this->config->getCreateUrl() === $previousUrl) {
+        if ($previousUrl === ($id === null ? $this->config->getCreateUrl() : $this->config->getEditUrl($id))) {
             return;
         }
 
-        if ($id !== null && $this->config->getEditUrl($id) === $previousUrl) {
+        if (parse_url($referer, PHP_URL_HOST) !== request()->getHost()) {
+            Session::forget('blueadmin.returnpath');
+
             return;
         }
 
-        Session::put('blueadmin.returnpath', str_replace(url('/'), '', url()->previous()));
+        if (Route::has('login') && $previousUrl === route('login')) {
+            Session::forget('blueadmin.returnpath');
+
+            return;
+        }
+
+        Session::put('blueadmin.returnpath', str_replace(url('/'), '', $referer));
     }
 
     private function getReturnPath($from = null, $id = null): string

@@ -111,7 +111,7 @@ class AdminController extends Controller
         $this->policyCheck('view', $model);
 
         $attributesToShow = $this->config->getAttributesToShow()
-            ?? array_diff(array_keys($model->getAttributes()), ['deleted_at', 'created_at', 'updated_at', 'tenant_id', 'iid']);
+            ?? array_diff(array_keys($model->getAttributes()), $model->getHidden(), ['deleted_at', 'created_at', 'updated_at', 'tenant_id', 'iid']);
 
         return view($this->getView('show'), compact('model'))
             ->with('attributesToShow', $attributesToShow)
