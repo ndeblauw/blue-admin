@@ -61,7 +61,7 @@ class BlueAdminServiceProvider extends ServiceProvider
         Blade::component('ba-select-searchbox', View\Components\Formelements\SelectWithSearchBox::class);
         Blade::component('ba-radiobuttons', View\Components\Formelements\Radiobuttons::class);
         Blade::component('ba-checkboxes', View\Components\Formelements\Checkboxes::class);
-        Blade::component('ba-mediafile', View\Components\Formelements\FilepondUpload::class);
+        Blade::component('ba-mediafile', View\Components\Formelements\MediaFile::class);
         Blade::component('ba-tagselect', View\Components\Formelements\TagSelect::class);
 
         // Relationship building blocks

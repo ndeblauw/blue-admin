@@ -7,10 +7,13 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ViewErrorBag;
 use Ndeblauw\BlueAdmin\Exceptions\InvalidPathException;
 use Ndeblauw\BlueAdmin\Http\Controllers\AdminController;
 use Ndeblauw\BlueAdmin\Models\BlueAdminModel;
@@ -184,6 +187,50 @@ class MediaFilesTest extends TestCase
 
         $this->expectException(InvalidPathException::class);
         $filepond->getPathFromServerId($filepond->getServerIdFromPath('/etc/hosts'));
+    }
+
+    public function test_the_field_shows_stored_files_and_posts_them_without_javascript(): void
+    {
+        $article = $this->article();
+        [$first] = $this->stored($article, 'attachments');
+
+        $attachments = $this->field($article, '<x-ba-mediafile name="attachments" multiple />');
+        $this->assertStringContainsString("<input type=\"hidden\" name=\"attachments[]\" value=\"{$first}\">", $attachments);
+        $this->assertStringContainsString('one.pdf', $attachments);
+
+        $cover = $this->field($article, '<x-ba-mediafile name="cover" />');
+        $this->assertStringContainsString('src="'.$article->getFirstMediaUrl('cover').'"', $cover);
+        $this->assertStringContainsString('name="cover"', $cover);
+    }
+
+    public function test_the_field_comes_back_with_the_submitted_files(): void
+    {
+        $article = $this->article();
+        $pending = $this->pending('new "file".pdf');
+        $this->withOldInput(['_blueadmin_form' => '1', 'attachments' => [$pending, $this->stored($article, 'attachments')[2], 'changed']]);
+
+        $html = $this->field($article, '<x-ba-mediafile name="attachments" multiple />');
+        $this->assertStringContainsString("value=\"{$pending}\"", $html);
+        $this->assertStringContainsString('new &quot;file&quot;.pdf', $html);
+        $this->assertStringContainsString('three.pdf', $html);
+        $this->assertStringNotContainsString('one.pdf', $html);
+        $this->assertStringContainsString('no longer available', $html);
+
+        $this->assertStringNotContainsString('existing_file_', $this->field($article, '<x-ba-mediafile name="cover" />'));
+    }
+
+    private function field(FileArticle $article, string $tag): string
+    {
+        View::share('errors', new ViewErrorBag);
+
+        return Blade::render("@bind(\$article) {$tag} @endbind", ['article' => $article]);
+    }
+
+    /** @param array<string, mixed> $input */
+    private function withOldInput(array $input): void
+    {
+        $this->app['request']->setLaravelSession($this->app['session.store']);
+        $this->app['session.store']->put('_old_input', $input);
     }
 
     private function article(): FileArticle

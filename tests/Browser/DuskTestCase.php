@@ -14,8 +14,10 @@ use Ndeblauw\BlueAdmin\BlueAdminServiceProvider;
 use Ndeblauw\BlueAdmin\Tests\Browser\Fixtures\DeleteList;
 use Ndeblauw\BlueAdmin\Tests\Browser\Fixtures\DemoRecord;
 use Ndeblauw\BlueAdmin\Tests\Browser\Fixtures\RichTextRecord;
+use Ndeblauw\BlueAdmin\Tests\Browser\Fixtures\UploadRecord;
 use Orchestra\Testbench\Dusk\Options;
 use Orchestra\Testbench\Dusk\TestCase;
+use Spatie\MediaLibrary\MediaLibraryServiceProvider;
 
 abstract class DuskTestCase extends TestCase
 {
@@ -41,6 +43,7 @@ abstract class DuskTestCase extends TestCase
             FluxServiceProvider::class,
             FluxProServiceProvider::class,
             LivewireServiceProvider::class,
+            MediaLibraryServiceProvider::class,
             BlueAdminServiceProvider::class,
         ];
     }
@@ -63,6 +66,9 @@ abstract class DuskTestCase extends TestCase
         $router->get('demo/1/edit', fn () => view('demo::form', ['record' => DemoRecord::filled()]));
 
         $router->get('demo/richtext', fn () => view('demo::richtext', ['record' => RichTextRecord::filled()]));
+
+        $router->get('demo/uploads/create', fn () => view('demo::uploads', ['record' => null]));
+        $router->get('demo/uploads/edit', fn () => view('demo::uploads', ['record' => new UploadRecord]));
 
         $router->get('demo/delete', fn () => view('demo::delete'));
         Livewire::component('demo-delete-list', DeleteList::class);
