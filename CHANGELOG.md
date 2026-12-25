@@ -28,6 +28,7 @@ All notable changes to `blue-admin` will be documented in this file
 - Hide the breadcrumbs of your own page with `<x-ba-admin-layout :show-breadcrumbs="false">`.
 - The show page leaves out the attributes that the model hides, such as a password. Name them in `$attributesToShow` to show them.
 - Saving a form that was opened directly, or after logging in, returns to the index instead of the root of the site.
+- The route `admin.logout` is only registered when the app has `App\Http\Controllers\Auth\AuthenticatedSessionController`. Without that class, `php artisan route:list` failed.
 - The show page displays enums and arrays, and works for a user model without `isAdmin()`.
 - Breaking: `<x-ba-textarea rte>` always uses the Flux editor. CKEditor and TinyMCE are gone, and the config keys `ckeditor` and `flux` are ignored. A field that is not edited posts the same HTML as before. An edit keeps images, figures, iframes, video, audio, tables, alignment and links, but drops `object`, `embed` and `div` elements, link titles, named anchors, ids, and other classes and inline styles.
 - Breaking: `<x-ba-tinymceimage>` and its upload route are removed. Use `<x-ba-textarea rte>` on a rich text field, see below.

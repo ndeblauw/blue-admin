@@ -18,4 +18,10 @@ class SmokeTest extends TestCase
         $this->assertTrue(view()->exists('BlueAdminGeneric::index'));
         $this->assertTrue(view()->exists('BlueAdminGeneric::flux.index_livewire'));
     }
+
+    public function test_the_logout_route_needs_the_controller_of_the_app(): void
+    {
+        $this->assertFalse($this->app['router']->has('admin.logout'));
+        $this->artisan('route:list')->assertSuccessful();
+    }
 }

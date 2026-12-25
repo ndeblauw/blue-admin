@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Ndeblauw\BlueAdmin\BlueAdminController;
 
 Route::middleware('web')->group( function() {
     // Uploads need a login, but not admin rights: apps also use the upload fields on other pages.
@@ -42,5 +41,7 @@ Route::middleware('web')->group( function() {
         Route::get('stop-login-as', [Ndeblauw\BlueAdmin\Http\Controllers\UserLoginAsController::class, 'stopLoginAs'])->middleware('auth')->name('stoploginas');
     }
 
-    Route::get('admin/logout', [\App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('admin.logout');
+    if (class_exists(\App\Http\Controllers\Auth\AuthenticatedSessionController::class)) {
+        Route::get('admin/logout', [\App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('admin.logout');
+    }
 });
