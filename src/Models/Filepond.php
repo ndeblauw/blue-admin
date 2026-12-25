@@ -2,11 +2,11 @@
 
 namespace Ndeblauw\BlueAdmin\Models;
 
-use Ndeblauw\BlueAdmin\Exceptions\InvalidPathException;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Ndeblauw\BlueAdmin\Exceptions\InvalidPathException;
+use Ndeblauw\BlueAdmin\Uploads\PendingFiles;
 
+/** For controllers of apps that save uploaded files themselves. */
 class Filepond
 {
     public function getServerIdFromPath($path)
@@ -16,21 +16,11 @@ class Filepond
 
     public function getPathFromServerId($serverId)
     {
-        if (! trim($serverId)) {
-            throw new InvalidPathException();
-        }
-
-        $filePath = Crypt::decryptString($serverId);
-        if (! Str::startsWith($filePath, $this->getBasePath())) {
-            throw new InvalidPathException();
-        }
-
-        return $filePath;
+        return app(PendingFiles::class)->path((string) $serverId) ?? throw new InvalidPathException;
     }
 
     public function getBasePath()
     {
-        return Storage::disk(config('blueadmin.filepond_temporary_files_disk', 'local'))
-            ->path(config('blueadmin.filepond_temporary_files_path', 'filepond'));
+        return app(PendingFiles::class)->basePath();
     }
 }

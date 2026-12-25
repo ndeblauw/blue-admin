@@ -29,10 +29,13 @@ All notable changes to `blue-admin` will be documented in this file
 - Breaking: `<x-ba-tinymceimage>` and its upload route are removed. Use `<x-ba-textarea rte>` on a rich text field, see below.
 - Store rich text as markdown with the trait `HasRichText`. The generic pages convert the text when a record is saved, and `$model->richText('body')` returns safe HTML. Images are added with a button, paste or drop, and become media of the record in the collection `rich-text`. Your model needs `implements HasMedia`, and your app the `media` table of `spatie/laravel-medialibrary`: without it, saving fails. A custom create view needs `@bind(new Post)` around its fields, or the editor offers what markdown cannot store. Markdown has no underline, alignment, colours or merged cells, so those fields do not offer them.
 - `php artisan blue-admin:check-rich-text` lists the records that would lose content as markdown. `php artisan blue-admin:import-rich-text` converts HTML from one column to markdown in another, and can download the images with `--images`.
+- Uploaded files are saved together with the record: when a file is refused, nothing is saved or deleted and the form shows the error.
+- The upload routes use `filepond_temporary_files_disk` and `filepond_temporary_files_path` from `config/blue-admin.php` (#43).
 - Menu items with a `permission` are now also hidden inside submenus, and the most specific matching link is the active one.
 - Breadcrumbs use the `title_field` of the config class and no longer fail on a missing record.
 
 - Security: the upload routes now need a login (#37, #38). Set `upload_middleware` in the config when the login check needs other middleware first, for example in a multi-tenant app.
+- Security: a form can no longer change the order of files that belong to another record.
 - Security: images for rich text must be JPEG, PNG, GIF or WebP files (#37).
 
 - Add a paginated Livewire index table. Its search is meant for MySQL and SQLite; on PostgreSQL, set `searchable` to false for columns that are not text.

@@ -2,69 +2,43 @@
 
 namespace Ndeblauw\BlueAdmin\Http\Controllers;
 
-use Ndeblauw\BlueAdmin\Models\Filepond;
-use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
-// to check below
-use Illuminate\Support\Facades\Response;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Number;
+use Ndeblauw\BlueAdmin\Uploads\PendingFiles;
 
 class FilepondController extends Controller
 {
-    private $filepond;
+    public function __construct(private PendingFiles $pendingFiles) {}
 
-    public function __construct(Filepond $filepond)
+    /** Returns the value that the form posts for this file. */
+    public function upload(Request $request): Response
     {
-        $this->filepond = $filepond;
+        $file = Arr::first(Arr::flatten($request->allFiles()));
+
+        if (! $file instanceof UploadedFile) {
+            return $this->text(__('Choose a file.'), 422);
+        }
+
+        if (! $file->isValid() || $file->getSize() > $this->pendingFiles->maximumBytes()) {
+            return $this->text(__('The file could not be uploaded. The maximum size is :size.', ['size' => Number::fileSize($this->pendingFiles->maximumBytes())]), 422);
+        }
+
+        return $this->text($this->pendingFiles->store($file));
     }
 
-    public function upload(Request $request)
+    public function delete(Request $request): Response
     {
-        $input = array_reverse($request->allFiles());
-        $file = array_pop($input);
+        $this->pendingFiles->forget($request->getContent());
 
-        $file = is_array($file) ? $file[0] : $file;
-
-        if ($file === null) {
-            return Response::make(config('filepond.input_name').' is required', 422, [
-                'Content-Type' => 'text/plain',
-            ]);
-        }
-
-        $path = config('filepond.temporary_files_path', 'filepond');
-        $disk = config('filepond.temporary_files_disk', 'local');
-
-        if (! ($newFile = $file->storeAs($path.DIRECTORY_SEPARATOR.Str::random(), $file->getClientOriginalName(), $disk))) {
-            return Response::make('Could not save file', 500, [
-                'Content-Type' => 'text/plain',
-            ]);
-        }
-
-        return Response::make($this->filepond->getServerIdFromPath(Storage::disk($disk)->path($newFile)), 200, [
-            'Content-Type' => 'text/plain',
-        ]);
+        return $this->text('');
     }
 
-    /**
-     * Takes the given encrypted filepath and deletes
-     * it if it hasn't been tampered with.
-     *
-     * @param Request $request
-     *
-     * @return mixed
-     */
-    public function delete(Request $request)
+    private function text(string $text, int $status = 200): Response
     {
-        $filePath = $this->filepond->getPathFromServerId($request->getContent());
-        if (Storage::disk(config('filepond.temporary_files_disk', 'local'))->delete($filePath)) {
-            return Response::make('', 200, [
-                'Content-Type' => 'text/plain',
-            ]);
-        }
-
-        return Response::make('', 500, [
-            'Content-Type' => 'text/plain',
-        ]);
+        return response($text, $status, ['Content-Type' => 'text/plain']);
     }
 }

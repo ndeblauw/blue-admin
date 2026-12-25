@@ -17,6 +17,7 @@ use Ndeblauw\BlueAdmin\Traits\AdminControllerPrefillTrait;
 use Ndeblauw\BlueAdmin\Traits\AdminControllerReturnPathTrait;
 use Ndeblauw\BlueAdmin\Traits\AdminControllerRichTextTrait;
 use Ndeblauw\BlueAdmin\Traits\AdminControllerSelectViewTrait;
+use Ndeblauw\BlueAdmin\Uploads\MediaSync;
 use Spatie\Permission\Models\Permission;
 
 class AdminController extends Controller
@@ -75,12 +76,14 @@ class AdminController extends Controller
         $valid = $request->validated();
 
         // B - Preparations for dealing with  relations
+        $mediaSync = app(MediaSync::class);
         $filepond = $this->filepondPreparations($valid);
         $belongsToMany = $this->belongsToManyPreparations($valid);
         $richText = $this->richTextPreparations($valid);
+        $mediaSync->check($filepond);
 
         // C + D1 - Create the new record and deal with relations, atomically
-        $model = DB::transaction(function () use ($valid, $belongsToMany, $richText) {
+        [$model, $removedMedia] = DB::transaction(function () use ($valid, $belongsToMany, $richText, $filepond, $mediaSync) {
             $model = $richText === []
                 ? ($this->config->CLASS)::create($valid)
                 : tap($this->fillRichText(new ($this->config->CLASS), $richText)->fill($valid))->save();
@@ -91,17 +94,11 @@ class AdminController extends Controller
 
             $this->attachRichTextMedia($model, $richText);
 
-            return $model;
+            return [$model, $filepond === [] ? collect() : $mediaSync->attach($model, $filepond)];
         });
 
         $this->cleanUpRichTextMedia($model, $richText);
-
-        // D2 - Deal with relations - mediafiles
-        foreach ($filepond as $key => $fileset) {
-            foreach ($fileset as $file) {
-                $model->addMedia($this->filepond->getPathFromServerId($file))->toMediaCollection($key);
-            }
-        }
+        $mediaSync->cleanUp($removedMedia, $filepond);
 
         return redirect($this->return_path ?? $this->getReturnPath('create', $model->id));
     }
@@ -139,14 +136,16 @@ class AdminController extends Controller
         $valid = $request->validated();
 
         // B - Preparations for dealing with  relations
+        $mediaSync = app(MediaSync::class);
         $filepond = $this->filepondPreparations($valid);
         $belongsToMany = $this->belongsToManyPreparations($valid);
         $richText = $this->richTextPreparations($valid);
+        $mediaSync->check($filepond);
 
         // C + D1 - Update the model & relations, serialized per record. The row lock serializes
         // concurrent updates for the same record, so a second request sees the already attached
         // pivot rows and cannot insert duplicates (e.g. violating a unique constraint on taggables).
-        $model = DB::transaction(function () use ($valid, $belongsToMany, $richText, $id) {
+        [$model, $removedMedia] = DB::transaction(function () use ($valid, $belongsToMany, $richText, $filepond, $mediaSync, $id) {
             $model = ($this->config->CLASS)::query()->lockForUpdate()->findOrFail($id);
 
             $this->policyCheck('update', $model);
@@ -159,33 +158,11 @@ class AdminController extends Controller
 
             $this->attachRichTextMedia($model, $richText);
 
-            return $model;
+            return [$model, $filepond === [] ? collect() : $mediaSync->attach($model, $filepond)];
         });
 
         $this->cleanUpRichTextMedia($model, $richText);
-
-        // D2 - Deal with relations - mediafiles
-        foreach ($filepond as $key => $fileset) {
-            $listExistingFiles = $model->getMedia($key)->pluck('id')->toArray();
-            $toKeep = [];
-            $newOrder = [];
-            foreach ($fileset as $file) {
-                if (substr($file, 0, 14) === 'existing_file_') {
-                    // Already existing file? Add it to keep list
-                    $toKeep[] = substr($file, 14);
-                    $newOrder[] = substr($file, 14);
-                } else {
-                    // New upload? Add it to the collection
-                    $newMediaFile = $model->addMedia($this->filepond->getPathFromServerId($file))->preservingOriginal()->toMediaCollection($key);
-                    $newOrder[] = $newMediaFile->id;
-                }
-            }
-            // Remove (existing files) that were deleted
-            foreach (array_diff($listExistingFiles, $toKeep) as $idToDetach) {
-                $model->getMedia($key)->where('id', $idToDetach)->first()->delete();
-            }
-            \Spatie\MediaLibrary\MediaCollections\Models\Media::setNewOrder($newOrder);
-        }
+        $mediaSync->cleanUp($removedMedia, $filepond);
 
         return redirect($this->return_path ?? $this->getReturnPath('edit', $id));
     }
