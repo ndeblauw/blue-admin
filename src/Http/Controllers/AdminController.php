@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Ndeblauw\BlueAdmin\Models\Filepond;
 use Ndeblauw\BlueAdmin\Traits\AdminControllerBelongsToManyTrait;
 use Ndeblauw\BlueAdmin\Traits\AdminControllerFilepondTrait;
 use Ndeblauw\BlueAdmin\Traits\AdminControllerFormRequestTrait;
@@ -33,13 +32,10 @@ class AdminController extends Controller
     const CONFIG = null;
 
     protected $config;
-    private $filepond;
     protected ?string $return_path = null;
 
-    public function __construct(Filepond $filepond)
+    public function __construct()
     {
-        $this->filepond = $filepond;
-
         $configObject = (static::CONFIG !== null) ? static::CONFIG : $this->findConfigClass();
         $this->config = new $configObject;
     }

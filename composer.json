@@ -51,10 +51,7 @@
         "laravel": {
             "providers": [
                 "Ndeblauw\\BlueAdmin\\BlueAdminServiceProvider"
-            ],
-            "aliases": {
-                "BlueAdmin": "Ndeblauw\\BlueAdmin\\BlueAdminFacade"
-            }
+            ]
         }
     },
     "repositories": [

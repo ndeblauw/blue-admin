@@ -51,10 +51,4 @@ return [
             'icon' => 'home',
         ],
     ],
-
-    'details_for' => 'Details for',
-    'record_of_type' => 'Record of the type',
-    'create_new' => 'Create New',
 ];
-
-// TODO clean out things that don't belong in the configuration file

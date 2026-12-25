@@ -9,7 +9,6 @@ use Ndeblauw\BlueAdmin\Livewire\IndexTable;
 use Ndeblauw\BlueAdmin\Console\CheckRichText;
 use Ndeblauw\BlueAdmin\Console\ImportRichText;
 use Ndeblauw\BlueAdmin\Console\PruneUploads;
-use Ndeblauw\BlueAdmin\Livewire\RteEditor;
 
 class BlueAdminServiceProvider extends ServiceProvider
 {
@@ -74,34 +73,12 @@ class BlueAdminServiceProvider extends ServiceProvider
 
 
         // Livewire components
-        Livewire::component('rte-editor', RteEditor::class);
         Livewire::component('ba-index-table', IndexTable::class);
-
-
-
-        /*
-         * Optional methods to load your package assets
-         */
 
 
         if ($this->app->runningInConsole()) {
             // Publishing the configuration file
             $this->publishes([__DIR__ . '/../config/config.php' => config_path('blue-admin.php'),], 'config');
-
-            // Publishing the views.
-            /*$this->publishes([
-                __DIR__.'/../resources/views' => resource_path('views/vendor/blue-admin'),
-            ], 'views');*/
-
-            // Publishing assets.
-            /*$this->publishes([
-                __DIR__.'/../resources/assets' => public_path('vendor/blue-admin'),
-            ], 'assets');*/
-
-            // Publishing the translation files.
-            /*$this->publishes([
-                __DIR__.'/../resources/lang' => resource_path('lang/vendor/blue-admin'),
-            ], 'lang');*/
 
             $this->commands([CheckRichText::class, ImportRichText::class, PruneUploads::class]);
         }
@@ -117,10 +94,5 @@ class BlueAdminServiceProvider extends ServiceProvider
 
         // Automatically apply the package configuration
         $this->mergeConfigFrom(__DIR__ . '/../config/config.php', 'blue-admin');
-
-        // Register the main class to use with the facade
-        $this->app->singleton('blue-admin', function () {
-            return new BlueAdmin;
-        });
     }
 }

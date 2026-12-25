@@ -1,3 +1,4 @@
-<a href="{{$href}}" {{ $attributes->merge(['class' => 'inline-flex items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700 active:bg-gray-800 focus:outline-none focus:border-gray-900 shadow focus:ring ring-gray-300 disabled:opacity-25 transition ease-in-out duration-150']) }}>
+{{-- The colours have no specificity, so a class such as bg-green-500 on the tag always wins. --}}
+<a href="{{ $href }}" {{ $attributes->merge(['class' => 'inline-flex items-center px-4 py-2 border border-transparent rounded-md font-semibold text-xs uppercase tracking-widest [:where(&)]:bg-accent [:where(&)]:text-accent-foreground [:where(&:hover)]:bg-[color-mix(in_oklab,_var(--color-accent),_transparent_10%)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-25 transition ease-in-out duration-150 shadow']) }}>
     {{ $slot }}
 </a>

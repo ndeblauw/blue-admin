@@ -55,7 +55,7 @@
 <body @class(['antialiased', $inset ? 'bg-white' : 'bg-zinc-50'])>
     <flux:accent :color="$accent" class="min-h-dvh" data-layout>
         {{-- Flux turns this element into a grid and places its direct children by their order. It is not the body,
-             because scripts such as TinyMCE add elements to the body that would become part of the grid. --}}
+             because scripts can add elements to the body that would become part of the grid. --}}
         @if($hasHeader)
             @include('BlueAdminLayouts::partials.header', ['items' => $mainItems])
             @include('BlueAdminLayouts::partials.sidebar', ['items' => $menu, 'mobileItems' => $menu, 'drawerOnly' => true])

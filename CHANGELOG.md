@@ -9,6 +9,8 @@ All notable changes to `blue-admin` will be documented in this file
 - Set the colours of the admin with `theme.base` and `theme.accent` in the config. A menu item, group or header can set its own `accent`: its pages and everything below it use that colour. The `color` key of 1.x menus is not used.
 - Breaking: `fluxmenu` is replaced by `menu`, which now also takes `['separator' => true]`, links with a query string and external links. Menu icons are Heroicon names; `fa-*` names keep working.
 - Breaking: the config keys `vite`, `livewire_v3`, `livewire_v4`, `flux-layout` and `flux-version` are gone. Set `assets` to the Vite entry points of the admin.
+- Breaking: the empty `BlueAdmin` class and facade, the unused `rte-editor` Livewire component, and the config keys `details_for`, `record_of_type` and `create_new` are gone. `AdminController` has no constructor arguments any more.
+- `<x-ba-button>` and `<x-ba-admin-button>` have the accent colour. A colour class on the tag, such as `bg-green-500`, always wins.
 - Breaking: `<x-ba-admin-sidebar>`, `<x-ba-admin-topbar>` and `<x-ba-fluxadmin-header>` are removed.
 - Breaking: the form fields, the index, create, edit and show pages and the delete button are rebuilt with Flux. Labels are left of the fields, set `layout.labels` to `top` to place them above. `<x-ba-divider>` runs to the frame of the form when it is not nested in another element. The fields post the same names and values as in 1.x.
 - Breaking: Flux date and time pickers, searchable selects and tag fields show the required mark, but the browser no longer blocks an empty value. Make sure the form request has a `required` rule.

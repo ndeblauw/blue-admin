@@ -11,7 +11,7 @@ abstract class Component extends BaseComponent
     use HandlesBoundModel;
 
     const TEMPLATE = '';
-    const REQUIRED = '<span class="text-blue-500">*</span>';
+    const REQUIRED = '<span class="text-accent-content">*</span>';
     const DISABLED = ' disabled';
     const SIZE = 'w-full md:w-1/2';
 
