@@ -163,7 +163,8 @@ The vendor `AdminController::store()` / `update()` call `filepondPreparations($v
 
 | Form/Config feature | Required rule | Why |
 |---------------------|---------------|-----|
-| `$config->filepond = ['image']` | `'image' => ['nullable', 'array'], 'image.*' => ['string']` | Without rules, uploads never reach `filepondPreparations` and the file is lost. The array items are Filepond server IDs (strings). |
+| `$config->filepond = ['image']`, field without `multiple` | `'image' => ['nullable', 'string']` | Without a rule, the uploaded file is not saved, and stored files are deleted. |
+| `$config->filepond = ['images']`, field with `multiple` | `'images' => ['nullable', 'array'], 'images.*' => ['string']` | Same. Add `max:5` to the array rule to match `:max-files="5"`. |
 | `$config->belongsToMany = ['tags']` | `'tags' => ['nullable', 'array'], 'tags.*' => ['integer', 'exists:tags,id']` | Without rules, `sync([])` runs on every save, wiping existing relations. |
 | Form has `<x-ba-tagselect name="foo">` or `<x-ba-checkboxes name="foo">` but no `$belongsToMany` | Add the rule **AND** add `public $belongsToMany = ['foo'];` to the config | Otherwise `foo` stays in `$valid` and hits `Model::create()` → mass-assignment / "column not found" error (the field is a relation method, not a column). |
 | Model uses `Spatie\Sluggable` (slug auto-generated) | `'slug' => ['nullable', 'string', 'max:255', Rule::unique('table', 'slug')->ignore($this->{model})]` | Allows manual slug overrides on update; `->ignore($this->treatment)` is the route-parameter binding name (singular snake of the model). |
@@ -198,9 +199,9 @@ In `config/blue-admin.php`, add an entry to the `menu` array:
 ```php
 [
     'title' => 'Treatments',
-    'color' => 'green-mist',
     'link' => 'admin/treatments',
-    'icon' => 'fa-book-medical',
+    'icon' => 'book-open',
+    'accent' => 'sky', // optional
 ],
 ```
 
@@ -210,9 +211,10 @@ Optional menu key reference:
 |-----|----------|-------------|
 | `title` | yes | Display name in sidebar |
 | `link` | yes | URL path (relative to site root) |
-| `icon` | no | Font Awesome icon class (e.g., `fa-user`, `fa-home`) |
-| `color` | no | Tailwind color name for accent (e.g., `green-mist`, `sky`, `purple`, `blue`) |
+| `icon` | no | Heroicon name (e.g., `user`, `home`). Names that start with `fa-` use the Font Awesome kit of `fontawesomekit_url` |
+| `accent` | no | Tailwind color name for this item and everything below it (e.g., `sky`). Default: `theme.accent` in the config |
 | `header` | n/a | Use `['header' => 'Section Name']` as a section divider instead of a link |
+| `separator` | n/a | Use `['separator' => true]` for a line |
 | `permission` | no | Spatie permission name — hides the menu item if user lacks it |
 | `submenu` | no | Array of nested menu items with same structure |
 
@@ -247,10 +249,9 @@ Properties you can set on your `app/BlueAdmin/Xxx.php` config class:
 | `$singular_name` | string | null | Singular name in lower case for the "New ..." button, the title of the create form and the record count |
 | `$title_field` | string | `'title'` | The model attribute used as the record title in index/show views |
 | `$indexTableColumns` | array | `['title']` | Column names to display in the index table |
-| `$filepond` | array | `[]` | Media collection names handled via Filepond (must match media collections on the model) |
+| `$filepond` | array | `[]` | Media collections with an upload field in the form. The key keeps its name from 1.x |
 | `$belongsToMany` | array | `[]` | Relationship method names that should be synced on save |
-| `$color` | string | `'blue'` | Tailwind color name for accent (common values seen: `sky`, `rose`, `blue`, `violet`; custom values like `green-mist` may be defined in the project) |
-| `$attributesToShow` | array | null | Column names to display in show view (null = auto-detect from model attributes) |
+| `$attributesToShow` | array | null | Column names to display in show view (null = all attributes, except those in `$hidden` of the model) |
 | `$index_load` | array | `[]` | Eager-load relations for the index view (e.g., `['media', 'collaborator']`) |
 | `$show_load` | array | `[]` | Eager-load relations for the show view |
 | `$defaultSortColumn` | string | `''` | Default sort column (defaults to first sortable column) |
@@ -284,7 +285,7 @@ All form input components accept these:
 | `placeholder` | string | `''` | Placeholder text |
 | `comment` | string | `''` | Helper text displayed below the input |
 | `id` | string | `$name` | HTML id attribute |
-| `required` | bool | `false` | Adds a blue `*` indicator |
+| `required` | bool | `false` | Adds a `*` indicator |
 | `disabled` | bool | `false` | Disables the input |
 | `size` | string | `'w-full md:w-1/2'` | Width classes for the field wrapper |
 | `value` | string | null | Default value (create) or bound model value (edit) |
@@ -359,7 +360,7 @@ Dropdown select from an array of options.
 | `allowNullOption` | bool | `false` | Add an empty "choose..." option at the top (prevents auto-selecting first option) |
 
 ```blade
-<x-ba-select name="type" label="Type" :options="['kine' => 'Kinesist', 'studio' => 'Studio']" allow-null-option />
+<x-ba-select name="type" label="Type" :options="['article' => 'Article', 'video' => 'Video']" allow-null-option />
 ```
 
 #### `<x-ba-select-searchbox />`
@@ -382,7 +383,7 @@ Radio button group.
 
 ```blade
 {{-- inline options --}}
-<x-ba-radiobuttons name="type" label="Voor" :options="['kine' => 'Kine Madou', 'studio' => 'Studio Madou']" />
+<x-ba-radiobuttons name="type" label="Type" :options="['article' => 'Article', 'video' => 'Video']" />
 
 {{-- with source class --}}
 <x-ba-radiobuttons name="status" label="Status" source="StatusOptions" />
@@ -421,17 +422,24 @@ Multi-select with tag-style chips. For belongsToMany relationships.
 
 #### `<x-ba-mediafile />`
 
-File upload using Filepond. For `spatie/laravel-medialibrary` integration.
+File upload for `spatie/laravel-medialibrary`. The name is the media collection.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `multiple` | bool | `false` | Allow multiple file uploads |
-| `maxFiles` | int | null | Maximum number of files (null = unlimited) |
+| `multiple` | bool | `false` | Allow several files. They can be moved up and down |
+| `max-files` | int | null | Maximum number of files with `multiple` (null = unlimited) |
+| `accepted-file-types` | array | null | MIME types or extensions, such as `['image/*', '.pdf']` |
 
 ```blade
-<x-ba-mediafile name="image" label="Foto" />
-<x-ba-mediafile name="gallery" label="Gallery" multiple max-files="5" />
+<x-ba-mediafile name="image" label="Foto" :accepted-file-types="['image/*']" />
+<x-ba-mediafile name="gallery" label="Gallery" multiple :max-files="5" />
 ```
+
+- Add the name to `$filepond` in the config class, and a rule to the form request: `string` for one file, `array` with `multiple`.
+- The model needs `implements HasMedia` and `use InteractsWithMedia`, and the app the `media` table.
+- `accepted-file-types` is only checked in the browser. Enforce it on the model: `$this->addMediaCollection('image')->acceptsMimeTypes([...])`. A refused file gives a validation error on the field.
+- A field with one file shows no upload area until that file is removed.
+- Schedule `blue-admin:prune-uploads` daily to remove uploads of forms that were never saved.
 
 #### `<x-ba-datepicker />`
 
@@ -519,7 +527,7 @@ Root layout wrapper for all admin views. Use on every admin page.
 
 #### `<x-ba-admin-button />`
 
-Styled link that looks like an admin button.
+Styled link that looks like an admin button. It has the accent color, unless `class` has another one.
 
 | Parameter | Type | Default |
 |-----------|------|---------|
@@ -531,7 +539,7 @@ Styled link that looks like an admin button.
 
 #### `<x-ba-button />`
 
-Form submit button.
+Form submit button. It has the accent color, unless `class` has another one.
 
 | Parameter | Type | Default |
 |-----------|------|---------|
@@ -599,7 +607,7 @@ $model = ({$config->CLASS})::create($valid);   // ← remaining validated keys h
 
 Three consequences, in increasing order of pain:
 
-1. **Filepond uploads silently lost.** If `$config->filepond = ['image']` but `'image'` has no rule, `validated()` omits it, `filepondPreparations` sees it missing and sets `$filepond['image'] = []`, and you save a record with no media. Add `'image' => ['nullable', 'array'], 'image.*' => ['string']`.
+1. **Uploads silently lost.** If `$config->filepond = ['image']` but `'image'` has no rule, `validated()` omits it. The record is then saved without that file, and files that were stored before are deleted. Add `'image' => ['nullable', 'string']`, or the `array` rules for a `multiple` field.
 2. **belongsToMany silently wiped.** Same shape: `'tags'` must be in the rules so it survives `$valid`, otherwise `sync([])` runs and erases existing relations on every save.
 3. **Mass-assignment / "column not found" error.** If your form posts a key (`tags`, `categories`, …) that's a **relation method**, not a column, and (a) you added it to the rules **but** (b) you forgot to declare `public $belongsToMany = ['tags'];` on the config, the key stays in `$valid` and flows into `Model::create($valid)` → `Illuminate\Database\QueryException` (no such column: `tags`). Diagnose by checking `$config->belongsToMany` covers every relation input in the form.
 
@@ -631,22 +639,30 @@ Use the plain form (`php artisan make:controller Admin/XxxController --no-intera
 
 The artisan stub includes a multi-line PHPDoc block on `authorize()` and `rules()` that doesn't match the project style. Run `vendor/bin/pint --dirty --format agent` on the new file after editing; Pint leaves the rules alone but strips excess docblocks and `use` imports you didn't end up using (e.g., the stub's `use Illuminate\Contracts\Validation\ValidationRule;`).
 
-### 8. BlueAdmin config color must come from the project's palette
+### 8. The index table does not run your admin middleware
 
-The `$color` property is rendered as `border-{color}-500` etc. via Tailwind classes. If you set `$color = 'green-mist'` but `green-mist` isn't a Tailwind color in this project, the top-border accent silently fails. Stick to the values already used in `app/BlueAdmin/*.php` (`sky`, `rose`, `blue`, `violet`) unless you've verified the palette has the new one.
+The index table is a Livewire component, and Livewire sends its updates to its own route. Add your own admin middleware with `Livewire::addPersistentMiddleware([EnsureUserIsAdmin::class])` in a service provider, or it is not checked there.
+
+## Commands
+
+| Command | What it does |
+|---------|--------------|
+| `blue-admin:prune-uploads --hours=24` | Removes uploads of forms that were never saved |
+| `blue-admin:check-rich-text {model} {field}` | Lists the records that would lose content as markdown |
+| `blue-admin:import-rich-text` | Converts HTML in one column to markdown in another. See `--help` |
 
 ## Testing
 
 - Use `php artisan make:test Admin/XxxTest --phpunit` for feature tests
 - Test CRUD access (index, create, store, show, edit, update, destroy) as authenticated admin user
 - Test validation rules via FormRequest: assert invalid data returns errors, valid data redirects
-- Test file upload paths if using Filepond
+- Test upload fields: post the text that `route('filepond.upload')` returns for a fake file
 - Run `php artisan test --compact --filter=XxxTest` to verify
 
 ## Existing Patterns to Follow
 
 Before creating a new resource, always check the existing resources in this project:
 - **Controllers:** `app/Http/Controllers/Admin/` — all are empty classes extending `AdminController`
-- **Configs:** `app/BlueAdmin/` — each sets `$CLASS`, `$name_to_use`, `$title_field`, optionally `$indexTableColumns`, `$filepond`, `$color`
+- **Configs:** `app/BlueAdmin/` — each sets `$CLASS`, `$name_to_use`, `$title_field`, optionally `$indexTableColumns`, `$filepond`
 - **Requests:** `app/Http/Requests/` — all return `authorize(): bool` as `true` and define `rules(): array`
 - **Views:** `resources/views/admin/{modelname}/` — `_form.blade.php` uses `x-ba-*` components without extra wrapping

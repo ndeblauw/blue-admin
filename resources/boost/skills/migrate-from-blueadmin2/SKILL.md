@@ -26,7 +26,7 @@ Treat it as a small project with a clear before/during/after checklist.
 | Validation | `validation()` on the config class | `App\Http\Requests\XRequest` |
 | Base class | `Ndeblauw\BlueAdmin\BlueAdminModel` | `Ndeblauw\BlueAdmin\Models\BlueAdminModel` |
 | Layout | `@extends('BlueAdminLayouts::app')` | `<x-ba-admin-layout>` |
-| UI | Bootstrap | Tailwind |
+| UI | Bootstrap | Flux Pro and Tailwind 4 |
 | Media | `x-ba-filepondupload` (field name) | `x-ba-mediafile` (field name = media collection) |
 | Route names | `blueadmin.*` | `admin.*` |
 | Config file | `config/blueadmin.php` | `config/blue-admin.php` |
@@ -34,6 +34,11 @@ Treat it as a small project with a clear before/during/after checklist.
 
 > The new package is GPL-licensed while the legacy package was proprietary.
 > Confirm license compliance before distributing a project that contains it.
+
+This skill targets blue-admin 2.0. It needs PHP 8.4, Laravel 12 or 13, Livewire
+3.8 or 4, Tailwind 4 and a Flux Pro licence. Read the installation part of the
+`README.md` in `vendor/ndeblauw/blue-admin` too. Without a Flux Pro licence,
+install `^1.2` and use the version of this skill in that release.
 
 ## Before you start
 
@@ -118,8 +123,12 @@ namespaces. **Never keep both installed at the same time.**
 
 ```bash
 composer remove ndeblauw/blueadmin2 --no-interaction
-composer require ndeblauw/blue-admin:^1.1 --no-interaction
+composer config repositories.flux-pro composer https://composer.fluxui.dev
+composer require ndeblauw/blue-admin:^2.0 -W --no-interaction
 ```
+
+Composer needs the Flux Pro credentials of the user. Ask the user to add them; do
+not ask for the licence key in the chat, and never commit `auth.json`.
 
 Remove the legacy VCS repository entry from `composer.json` (the old package was
 served from a private `blueadmin2.git` repository).
@@ -129,10 +138,6 @@ served from a private `blueadmin2.git` repository).
 > `BlueAdmin::routes()`, the command fails with
 > `Class "Ndeblauw\BlueAdmin\BlueAdmin" not found`. Remove the old route call
 > before (or in the same change as) the composer swap.
-
-If you develop against a local path repository, update the checkout to `main`
-first. Stale `master` checkouts miss newer config keys (`route_middleware`,
-`login_as_route_middleware`, `login_as_enabled_in_production`).
 
 ### Step 2 — Publish and configure `blue-admin`
 
@@ -147,40 +152,34 @@ This creates `config/blue-admin.php`. Delete `config/blueadmin.php`.
 Recommended starting points:
 
 ```php
-'vite' => true,
-// The package layout only renders @livewireStyles when BOTH flags are false,
-// while @livewireScripts is always rendered (which disables Livewire's
-// auto-injection). Set both false until the layout handles this.
-'livewire_v3' => false,
-'livewire_v4' => false,
+// Vite entry points of the admin, see step 8
+'assets' => ['resources/css/admin.css', 'resources/js/app.js'],
 
-// Use TinyMCE. The CKEditor path initialises on a <textarea> and has caused
-// issues; TinyMCE is the tested path.
-'ckeditor' => false,
+'theme' => ['base' => 'zinc', 'accent' => 'blue'],
 
-'flux' => false,
-'flux-layout' => false,
+// Only for menu icons that start with 'fa-'
+'fontawesomekit_url' => null,
 
-// Protect the data API (blueadmin/api/v1/...). Use your own admin middleware
-// alias. This does NOT cover the filepond/tinymce/toggle routes (see below).
-'route_middleware' => ['web', 'auth', 'isadmin'],
-
-// Optional; the package only auto-registers login-as when it finds an alias
-// named isAdmin, is_admin or can_login_as. A lowercase isadmin alias does not
-// match, so set it explicitly if you want impersonation.
+// Optional; the package only registers login-as when it finds an alias named
+// isAdmin, is_admin or can_login_as. A lowercase isadmin alias does not match,
+// so set it explicitly if you want impersonation.
 'login_as_route_middleware' => null,
 'login_as_enabled_in_production' => false,
 ```
+
+The index table is a Livewire component, and its updates do not run the
+middleware of the admin routes. Add the admin check of the app in a service
+provider: `Livewire::addPersistentMiddleware([EnsureUserIsAdmin::class]);`
 
 Menu format (different from the legacy `type`, leading slash and icon format):
 
 ```php
 'menu' => [
-    ['title' => 'Dashboard', 'link' => 'admin', 'icon' => 'fa-tachometer-alt'],
+    ['title' => 'Dashboard', 'link' => 'admin', 'icon' => 'home'],
     ['header' => 'Interactions'],
-    ['title' => 'Contacts', 'link' => 'admin/contacts', 'icon' => 'fa-comments', 'color' => 'blue'],
+    ['title' => 'Contacts', 'link' => 'admin/contacts', 'icon' => 'chat-bubble-left-right'],
     ['header' => 'Site content'],
-    ['title' => 'Services', 'link' => 'admin/services', 'icon' => 'fa-shapes', 'color' => 'sky'],
+    ['title' => 'Services', 'link' => 'admin/services', 'icon' => 'squares-2x2', 'accent' => 'sky'],
 ],
 ```
 
@@ -189,10 +188,8 @@ Nuances:
 - Section dividers use `['header' => '...']`, not `'type' => 'header'`.
 - `link` must match the route URI exactly, without a leading slash (`admin`,
   not `/admin`), otherwise the active state never matches.
-- Icons are rendered as `far {icon}` / `fal {icon}`; pass a bare
-  `fa-comments`, not `fad fa-comments`.
-- The menu `color` builds `bg-{color}-50`, `text-{color}-200`,
-  `text-{color}-400`, so use a bare palette name.
+- Icons are Heroicon names. A bare `fa-comments` works with a Font Awesome kit.
+- `accent` on an item, group or header colours its pages and everything below it.
 
 ### Step 3 — Config classes (`app/BlueAdmin/*.php`)
 
@@ -246,11 +243,6 @@ select collection_name, model_type, count(*) from media group by collection_name
 If the `media` table is empty you can freely pick the names; otherwise keep the
 existing collection names so public pages and downloads keep working.
 
-Color nuance: the generic index/show views interpolate `$config->color` into
-`border-{{ $config->color ?? 'blue-500' }}`. If you set `$color`, use a full
-shade such as `blue-500`, not a bare `blue`. Menu item colors are the opposite
-(bare palette name).
-
 ### Step 4 — Controllers
 
 Create one empty controller per resource:
@@ -272,7 +264,7 @@ class ContactController extends AdminController
   by class name. `ContactController` -> `App\BlueAdmin\Contact`.
 - If a controller already exists for custom actions (e.g. `VideoController`),
   make it extend the vendor controller instead of creating a duplicate. Custom
-  methods keep working; the inherited constructor injects `Filepond`.
+  methods keep working.
 - If you must keep a different class name, set
   `const CONFIG = \App\BlueAdmin\Video::class;` on the resource controller.
 
@@ -301,8 +293,9 @@ public function rules(): array
 
 Rules that are easy to forget:
 
-- Every `$config->filepond` key needs `'name' => ['nullable', 'array']` and
-  `'name.*' => ['string']`, or uploads are silently dropped.
+- Every `$config->filepond` key needs a rule, or uploads are dropped and stored
+  files are deleted: `'name' => ['nullable', 'string']` for one file, or
+  `'name' => ['nullable', 'array']` and `'name.*' => ['string']` with `multiple`.
 - Every `$config->belongsToMany` key needs the same array rules, or
   `sync([])` wipes relations on every save.
 - `Rule::unique(...)->ignore($this->{routeParam})` must use the route parameter
@@ -339,18 +332,14 @@ Nuances:
   style: either a name-prefixed group with bare resources, or no prefix with
   `->names()` per resource.
 - The new package has **no dashboard route**. Add one and point the menu at it.
-- `admin/logout` is registered by the package and points at
-  `App\Http\Controllers\Auth\AuthenticatedSessionController`. Fortify/Jetstream
-  apps often do not have that class, and `php artisan route:list` then throws a
-  `ReflectionException`. Add a tiny controller (invalidate the session, regenerate
-  the token, redirect) or override the route.
+- The package registers `admin/logout` only when the app has
+  `App\Http\Controllers\Auth\AuthenticatedSessionController`. The menu of the user
+  uses the route `logout` of the app.
 - Only register `index` and `show` when the model has no `_form.blade.php`.
   Otherwise create/edit links render a "form not found" page and
   store/update fail because the FormRequest does not exist.
-- The package registers `blueadmin/filepond`, `blueadmin/tinymce/upload` and
-  `blueadmin/toggle-*` with `web` middleware only. They are **not** covered by
-  `route_middleware`. Consider a package-side fix or a web-server restriction if
-  unauthenticated uploads are unacceptable.
+- Uploads need a login, but not admin rights. Change `upload_middleware` in the
+  config when the login check needs other middleware first.
 
 ### Step 7 — Views
 
@@ -366,15 +355,15 @@ Convert layouts and components:
 
 Form details:
 
-- `size="col-12"` is ignored (the components use a fixed Tailwind grid), so do
+- `size="col-12"` is ignored (labels are left of the fields), so do
   not keep Bootstrap `row`/`col-*` wrappers expecting a layout.
 - The new `x-ba-info` is a form element and requires `label` **and** `value`
   (the legacy one accepted `name`).
 - `x-ba-belongsto name="series"` appends `_id`; validate and persist
   `series_id`.
 - The `x-ba-mediafile` component reads existing files from the collection
-  matching `name`, and posts Filepond server IDs. The collection name is the
-  field name.
+  matching `name`, and posts a text for each file. The collection name is
+  the field name.
 - Use one `_form.blade.php` per resource; the vendor create/edit views include
   it and fall back to a red "form not found" placeholder if it is missing.
 
@@ -382,10 +371,10 @@ Show/index details:
 
 - The generic index only shows Create/Edit links when
   `admin.{modelsname}._form` exists.
-- The generic show header uses `$model->title`; models without a `title`
-  attribute render a blank heading. Add a custom show view if that matters.
-- The breadcrumbs component also tries `$model->title` for numeric URL
-  segments; missing attributes render blank, deleted IDs can error.
+- The generic show page uses `$title_field` as title. Set it when the model has no
+  `title`.
+- The generic show page lists all attributes except those in `$hidden` of the model.
+  Set `$attributesToShow` to choose them.
 
 Replace legacy links:
 
@@ -396,22 +385,22 @@ Replace legacy links:
 
 ### Step 8 — Tailwind / assets
 
-Add the vendor Blade sources to the Tailwind build. For Tailwind v4:
+Create `resources/css/admin.css`, and add it to `input` in `vite.config.js` and to
+`assets` in `config/blue-admin.php`:
 
 ```css
-@source '../../vendor/ndeblauw/blue-admin/resources/**/*.blade.php';
+@import "tailwindcss";
+@import "../../vendor/livewire/flux/dist/flux.css";
+
+/* Without this line Tailwind follows the dark mode of the visitor's computer. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source "../../vendor/ndeblauw/blue-admin/resources/**/*.blade.php";
+@source "../views/admin/**/*.blade.php";
 ```
 
-For Tailwind v3, add the same path to `content` in `tailwind.config.js`.
-
-If the project resets the palette (`--color-*: initial`), the admin will be
-colourless because it uses `blue`, `indigo`, `sky`, `rose`, `violet`,
-`yellow`, etc. Either remove the reset or re-add every scale the admin uses.
-
-The admin layout loads a hard-coded Font Awesome kit
-(`https://kit.fontawesome.com/2d1659a0a3.js`) and ignores
-`fontawesomekit_url`. Verify the kit is whitelisted for the domain and contains
-the `far`/`fal` styles used by the sidebar and breadcrumbs.
+A separate file keeps the admin apart from the public site, also when that resets
+the palette with `--color-*: initial`.
 
 Run the asset build (`npm run build`, or the project's equivalent) before
 verifying pages.
@@ -475,14 +464,14 @@ restore `routes/web.php`, the old config classes, the old views, and the old
 - [ ] `blueadmin2` removed and `blue-admin` installed (never both).
 - [ ] Old VCS repository entry removed from `composer.json`.
 - [ ] `config/blue-admin.php` published; `config/blueadmin.php` deleted.
-- [ ] `ckeditor => false` (TinyMCE) unless the project explicitly needs CKEditor.
-- [ ] Livewire flags configured so `@livewireStyles` is rendered.
-- [ ] `route_middleware` includes the app's admin middleware.
+- [ ] `assets` and `theme` set in the config.
+- [ ] The app's admin middleware added with `Livewire::addPersistentMiddleware()`.
+- [ ] `blue-admin:prune-uploads` scheduled daily.
 - [ ] Config classes migrated (`$CLASS`, `$name_to_use`, `$indexTableColumns`, `$filepond`).
 - [ ] Controllers created/extended; custom controllers preserved.
 - [ ] FormRequests created with filepond/belongsToMany/unique rules.
 - [ ] Resources registered; dashboard route added; users read-only if no form.
-- [ ] `admin/logout` controller exists (or route overridden).
+- [ ] The app has a route `logout`.
 - [ ] Views migrated to `<x-ba-admin-layout>` and `x-ba-*` components.
 - [ ] Media field names match real collection names.
 - [ ] Legacy route names, cards and filepond components removed.
