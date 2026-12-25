@@ -3,6 +3,7 @@
 namespace Ndeblauw\BlueAdmin\Uploads;
 
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +20,7 @@ class PendingFiles
 
         $path = $file->storeAs($this->folder().'/'.Str::random(), $shortName, $this->diskName());
 
-        return Crypt::encryptString(Storage::disk($this->diskName())->path($path));
+        return Crypt::encryptString($this->disk()->path($path));
     }
 
     /** The full path, or null when the value was changed or the file is gone. */
@@ -58,12 +59,18 @@ class PendingFiles
 
     public function basePath(): string
     {
-        return Storage::disk($this->diskName())->path($this->folder());
+        return $this->disk()->path($this->folder());
     }
 
-    private function folder(): string
+    /** The folder on the disk. */
+    public function folder(): string
     {
         return config('blue-admin.filepond_temporary_files_path') ?: 'filepond';
+    }
+
+    public function disk(): FilesystemAdapter
+    {
+        return Storage::disk($this->diskName());
     }
 
     private function diskName(): string

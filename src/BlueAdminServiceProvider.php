@@ -8,6 +8,7 @@ use Livewire\Livewire;
 use Ndeblauw\BlueAdmin\Livewire\IndexTable;
 use Ndeblauw\BlueAdmin\Console\CheckRichText;
 use Ndeblauw\BlueAdmin\Console\ImportRichText;
+use Ndeblauw\BlueAdmin\Console\PruneUploads;
 use Ndeblauw\BlueAdmin\Livewire\RteEditor;
 
 class BlueAdminServiceProvider extends ServiceProvider
@@ -102,7 +103,7 @@ class BlueAdminServiceProvider extends ServiceProvider
                 __DIR__.'/../resources/lang' => resource_path('lang/vendor/blue-admin'),
             ], 'lang');*/
 
-            $this->commands([CheckRichText::class, ImportRichText::class]);
+            $this->commands([CheckRichText::class, ImportRichText::class, PruneUploads::class]);
         }
     }
 

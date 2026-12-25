@@ -31,6 +31,7 @@ All notable changes to `blue-admin` will be documented in this file
 - `php artisan blue-admin:check-rich-text` lists the records that would lose content as markdown. `php artisan blue-admin:import-rich-text` converts HTML from one column to markdown in another, and can download the images with `--images`.
 - Breaking: `<x-ba-mediafile>` uses Flux instead of Filepond. Each file has buttons to remove it and to move it up or down, new files are added at the end, a field for one file only takes a new file after the old one is removed, and an empty field posts nothing. `accepted-file-types` now works.
 - Uploaded files are saved together with the record: when a file is refused, nothing is saved or deleted and the form shows the error. After a validation error the form still has the files that were uploaded (#9).
+- `php artisan blue-admin:prune-uploads` removes uploads of forms that were never saved, older than `--hours=24`. Schedule it daily in your app.
 - The upload routes use `filepond_temporary_files_disk` and `filepond_temporary_files_path` from `config/blue-admin.php` (#43).
 - Menu items with a `permission` are now also hidden inside submenus, and the most specific matching link is the active one.
 - Breadcrumbs use the `title_field` of the config class and no longer fail on a missing record.

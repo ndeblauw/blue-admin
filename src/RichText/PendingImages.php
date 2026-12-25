@@ -66,8 +66,14 @@ class PendingImages
         return config('blue-admin.filepond_temporary_files_disk', 'local');
     }
 
+    /** The folder on the disk that holds a folder for each image. */
+    public function baseFolder(): string
+    {
+        return 'blue-admin/rich-text';
+    }
+
     private function folder(string $uuid): string
     {
-        return 'blue-admin/rich-text/'.strtolower($uuid);
+        return $this->baseFolder().'/'.strtolower($uuid);
     }
 }
