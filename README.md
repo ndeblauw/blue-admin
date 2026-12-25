@@ -266,4 +266,4 @@ If you discover any security related issues, please email nico@bluepundit.eu ins
 
 ## License
 
-The GNU GPLv3. Please see [License File](LICENSE.md) for more information.
+The GNU GPL, version 3 or later. Please see [License File](LICENSE.md) for more information.
