@@ -312,7 +312,7 @@ class HtmlToMarkdown
             $rows[$index] ??= [];
             $column = 0;
 
-            foreach ($row->children as $cell) {
+            foreach ($this->childElements($row) as $cell) {
                 $rows[$index][$column++] = $this->singleLine($cell);
 
                 for ($span = 1; $span < min(100, (int) $cell->getAttribute('colspan')); $span++) {
@@ -353,7 +353,7 @@ class HtmlToMarkdown
 
             $column = 0;
 
-            foreach ($row->children as $cell) {
+            foreach ($this->childElements($row) as $cell) {
                 for ($below = 1; $below < min(1000, (int) $cell->getAttribute('rowspan')); $below++) {
                     if (isset($rows[$index + $below])) {
                         array_splice($rows[$index + $below], $column, 0, ['']);
@@ -779,5 +779,15 @@ class HtmlToMarkdown
         $line = preg_replace('/^(?:#{1,6}(?=\s|$)|[-+](?=\s|$)|[-=](?=[-=\s]*$)|>|:(?=-))/', '\\\\$0', $line);
 
         return preg_replace('/^(\d{1,9})([.)])(?=\s|$)/', '$1\\\\$2', $line);
+    }
+
+    /**
+     * The property `children` needs PHP 8.5.
+     *
+     * @return array<int, Element>
+     */
+    private function childElements(Element $element): array
+    {
+        return array_values(array_filter(iterator_to_array($element->childNodes, false), fn (Node $node): bool => $node instanceof Element));
     }
 }
