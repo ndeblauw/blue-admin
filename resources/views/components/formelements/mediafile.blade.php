@@ -15,7 +15,7 @@
         @unless($disabled)
             <div data-ba-dropzone @if($isFull) hidden @endif>
                 <flux:file-upload :multiple="$multiple" :accept="$accept ?: null">
-                    <flux:file-upload.dropzone inline class="cursor-pointer" :heading="__('Drop a file here or click to browse')" :text="$hint()" />
+                    <flux:file-upload.dropzone inline class="cursor-pointer" :heading="__('Drop a file here or click to browse')" :text="$hint()" role="button" :aria-label="html_entity_decode(strip_tags($label)).': '.__('Drop a file here or click to browse')" />
                 </flux:file-upload>
             </div>
             <div data-ba-full @unless($isFull) hidden @endunless>
@@ -24,6 +24,7 @@
                     {{ $multiple ? __('To add another file, remove one first.') : __('To replace this file, remove it first.') }}
                 </flux:text>
             </div>
+            <div role="status" class="sr-only"></div>
             <template>@include('BlueAdminFormelements::_mediafileitem', ['file' => null])</template>
         @endunless
     </div>

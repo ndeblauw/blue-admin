@@ -9,6 +9,9 @@
 
         const labels = @js([
             'uploading' => __('Uploading'),
+            'uploaded' => __('Uploaded'),
+            'removed' => __('Removed'),
+            'position' => __('Position'),
             'failed' => __('The file could not be uploaded.'),
             'expired' => __('Your session has expired. Reload the page and try again.'),
             'type' => __('This type of file is not allowed here.'),
@@ -82,6 +85,9 @@
             return row;
         };
 
+        const nameOf = (row) => row.querySelector('[data-ba-file-name]').textContent;
+        const announce = (field, text) => field.querySelector('[role=status]').textContent = text;
+
         const show = (row, text) => row.querySelector('[data-ba-file-text]').textContent = text;
 
         const fail = (field, row, message) => {
@@ -100,6 +106,7 @@
             row.setAttribute('data-uploading', '');
             row.baRequest = request;
             show(row, labels.uploading);
+            announce(field, `${labels.uploading} ${file.name}`);
 
             request.upload.onprogress = (event) => show(row, `${labels.uploading} ${Math.round(event.loaded / event.total * 100)}%`);
             request.onerror = () => fail(field, row, labels.failed);
@@ -119,6 +126,7 @@
                 row.append(input);
                 row.removeAttribute('data-uploading');
                 show(row, formatSize(file.size));
+                announce(field, `${labels.uploaded} ${file.name}`);
                 refresh(field);
             };
 
@@ -172,10 +180,17 @@
             const row = button.closest('[data-ba-file]');
 
             if (button.matches('[data-ba-file-remove]')) {
-                return remove(field, row);
+                const neighbour = row.nextElementSibling ?? row.previousElementSibling;
+                remove(field, row);
+                announce(field, `${labels.removed} ${nameOf(row)}`);
+                (neighbour?.querySelector('[data-ba-file-remove]') ?? field.querySelector('[data-flux-file-upload-dropzone]')).focus();
+
+                return;
             }
 
             button.matches('[data-ba-file-up]') ? row.previousElementSibling?.before(row) : row.nextElementSibling?.after(row);
+
+            announce(field, `${labels.position} ${rowsOf(field).indexOf(row) + 1}: ${nameOf(row)}`);
 
             // The first and last row miss a button, and focus should not get lost.
             (button.offsetParent ? button : row.querySelector('[data-ba-file-up]').offsetParent ? row.querySelector('[data-ba-file-up]') : row.querySelector('[data-ba-file-down]')).focus();
@@ -183,6 +198,28 @@
 
         // Forms of an app can have another save button.
         document.addEventListener('submit', (event) => event.target.querySelector('[data-ba-file][data-uploading]') && event.preventDefault(), true);
+
+        // The first request saves the uploads and removes the temporary files, so a double click would show an error.
+        const submitted = new Set();
+
+        document.addEventListener('submit', (event) => {
+            const form = event.target;
+
+            if (event.defaultPrevented || ! form.querySelector('[data-ba-upload]')) {
+                return;
+            }
+
+            if (submitted.has(form)) {
+                return event.preventDefault();
+            }
+
+            submitted.add(form);
+            // The page can stay open, for example when the visitor stops loading.
+            setTimeout(() => submitted.delete(form), 10000);
+        });
+
+        // The back button can show this page again as it was.
+        window.addEventListener('pageshow', () => submitted.clear());
     })();
 </script>
 @endonce

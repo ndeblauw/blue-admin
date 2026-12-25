@@ -115,6 +115,45 @@ class UploadContractTest extends DuskTestCase
         });
     }
 
+    public function test_a_form_with_uploads_is_submitted_once(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $browser->visit('/demo/uploads/edit')->script(<<<'JS'
+                window.sent = 0;
+                window.addEventListener('submit', (event) => {
+                    window.sent += event.defaultPrevented ? 0 : 1;
+                    event.preventDefault();
+                });
+                document.querySelector('form').requestSubmit();
+                document.querySelector('form').requestSubmit();
+                JS);
+            $this->assertSame(1, $browser->script('return window.sent')[0]);
+
+            $browser->script("window.dispatchEvent(new PageTransitionEvent('pageshow')); document.querySelector('form').requestSubmit();");
+            $this->assertSame(2, $browser->script('return window.sent')[0]);
+        });
+    }
+
+    public function test_the_field_works_with_a_keyboard_and_a_screen_reader(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $focusIsIn = fn (string $selector): bool => $browser->script("return document.activeElement.matches('{$selector}, {$selector} *')")[0];
+            $browser->visit('/demo/uploads/edit')->assertAttribute('#photo [data-flux-file-upload-dropzone]', 'aria-label', 'Photo: Drop a file here or click to browse');
+
+            $this->remove($browser, 'attachments');
+            $this->assertTrue($focusIsIn('#attachments [data-ba-file]'));
+            $browser->assertSeeIn('#attachments [role=status]', 'Removed');
+
+            $this->remove($browser, 'photo');
+            $this->assertTrue($focusIsIn('#photo [data-ba-dropzone]'));
+
+            $this->upload($browser, 'attachments', 'two.pdf');
+            $browser->assertSeeIn('#attachments [role=status]', 'Uploaded two.pdf')
+                ->click('#attachments [data-ba-file]:last-child [data-ba-file-up]')
+                ->assertSeeIn('#attachments [role=status]', 'Position 1: two.pdf');
+        });
+    }
+
     public function test_other_types_and_too_many_files_are_refused(): void
     {
         $this->browse(function (Browser $browser): void {
