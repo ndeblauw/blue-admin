@@ -16,15 +16,15 @@ class PruneUploadsTest extends TestCase
 
     public function test_old_uploads_are_removed_and_newer_ones_stay(): void
     {
-        $this->age('filepond/old/a.pdf', 25);
-        $this->age('filepond/new/a.pdf', 23);
-        $this->age('blue-admin/rich-text/old/b.png', 25);
-        $this->age('blue-admin/rich-text/new/b.png', 23);
+        $this->age('filepond/Ab3dEf6hIj9kLm2n/a.pdf', 25);
+        $this->age('filepond/Zb3dEf6hIj9kLm2n/a.pdf', 23);
+        $this->age('blue-admin/rich-text/0197a000-0000-4000-8000-000000000001/b.png', 25);
+        $this->age('blue-admin/rich-text/0197a000-0000-4000-8000-000000000002/b.png', 23);
 
         $this->artisan('blue-admin:prune-uploads')->expectsOutputToContain('Removed 2 files.')->assertSuccessful();
 
-        $this->assertSame(['blue-admin/rich-text/new/b.png', 'filepond/new/a.pdf'], Storage::disk('local')->allFiles());
-        $this->assertSame(['filepond/new'], Storage::disk('local')->directories('filepond'));
+        $this->assertSame(['blue-admin/rich-text/0197a000-0000-4000-8000-000000000002/b.png', 'filepond/Zb3dEf6hIj9kLm2n/a.pdf'], Storage::disk('local')->allFiles());
+        $this->assertSame(['filepond/Zb3dEf6hIj9kLm2n'], Storage::disk('local')->directories('filepond'));
     }
 
     public function test_other_files_stay(): void
@@ -38,13 +38,24 @@ class PruneUploadsTest extends TestCase
         $this->assertCount(3, Storage::disk('local')->allFiles());
     }
 
+    public function test_other_folders_in_the_upload_folder_stay(): void
+    {
+        $this->age('filepond/42/contract.pdf', 100);
+        $this->age('filepond/annual-reports-1/a.pdf', 100);
+        $this->age('blue-admin/rich-text/logos/a.png', 100);
+
+        $this->artisan('blue-admin:prune-uploads')->expectsOutputToContain('Removed 0 files.')->assertSuccessful();
+
+        $this->assertCount(3, Storage::disk('local')->allFiles());
+    }
+
     public function test_the_configured_folder_and_hours_are_used(): void
     {
         Storage::fake('temp');
         config()->set('blue-admin.filepond_temporary_files_disk', 'temp');
         config()->set('blue-admin.filepond_temporary_files_path', 'waiting');
-        Storage::disk('temp')->put('waiting/old/a.pdf', 'x');
-        touch(Storage::disk('temp')->path('waiting/old/a.pdf'), now()->subHours(3)->timestamp);
+        Storage::disk('temp')->put('waiting/Ab3dEf6hIj9kLm2n/a.pdf', 'x');
+        touch(Storage::disk('temp')->path('waiting/Ab3dEf6hIj9kLm2n/a.pdf'), now()->subHours(3)->timestamp);
 
         $this->artisan('blue-admin:prune-uploads --hours=2')->assertSuccessful();
 
@@ -55,11 +66,13 @@ class PruneUploadsTest extends TestCase
     #[TestWith(['.'])]
     #[TestWith(['./'])]
     #[TestWith(['..'])]
+    #[TestWith(['x/..'])]
+    #[TestWith(['filepond/../invoices'])]
     public function test_a_folder_that_is_the_whole_disk_is_refused(string $path): void
     {
         config()->set('blue-admin.filepond_temporary_files_path', $path);
         $this->age('invoices/2020/a.pdf', 100);
-        $this->age('blue-admin/rich-text/old/b.png', 100);
+        $this->age('blue-admin/rich-text/0197a000-0000-4000-8000-000000000001/b.png', 100);
 
         $this->artisan('blue-admin:prune-uploads')->assertFailed();
 
@@ -71,11 +84,11 @@ class PruneUploadsTest extends TestCase
     #[TestWith(['many'])]
     public function test_wrong_hours_are_refused(string $hours): void
     {
-        $this->age('filepond/old/a.pdf', 100);
+        $this->age('filepond/Ab3dEf6hIj9kLm2n/a.pdf', 100);
 
         $this->artisan("blue-admin:prune-uploads --hours={$hours}")->assertFailed();
 
-        Storage::disk('local')->assertExists('filepond/old/a.pdf');
+        Storage::disk('local')->assertExists('filepond/Ab3dEf6hIj9kLm2n/a.pdf');
     }
 
     private function age(string $path, int $hoursAgo): void
