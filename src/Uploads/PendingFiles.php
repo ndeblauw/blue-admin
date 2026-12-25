@@ -8,6 +8,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /** Files that were uploaded in a form, waiting until the record is saved. A form knows a file by its encrypted path. */
 class PendingFiles
@@ -19,6 +20,10 @@ class PendingFiles
         $shortName = Str::limit(pathinfo($name, PATHINFO_FILENAME), 60, '').($extension === '' ? '' : ".{$extension}");
 
         $path = $file->storeAs($this->folder().'/'.Str::random(), $shortName, $this->diskName());
+
+        if ($path === false) {
+            throw new RuntimeException('The uploaded file could not be stored.');
+        }
 
         return Crypt::encryptString($this->disk()->path($path));
     }
@@ -36,7 +41,13 @@ class PendingFiles
             return null;
         }
 
-        return str_starts_with($path, realpath($this->basePath()).DIRECTORY_SEPARATOR) ? $path : null;
+        $basePath = realpath($this->basePath());
+
+        if ($basePath === false) {
+            return null;
+        }
+
+        return str_starts_with($path, $basePath.DIRECTORY_SEPARATOR) ? $path : null;
     }
 
     public function forget(string $value): void

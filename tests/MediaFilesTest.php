@@ -3,12 +3,14 @@
 namespace Ndeblauw\BlueAdmin\Tests;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\TransactionCommitting;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -22,7 +24,9 @@ use Ndeblauw\BlueAdmin\Uploads\PendingFiles;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\MediaLibraryServiceProvider;
+use Spatie\MediaLibrary\ResponsiveImages\Jobs\GenerateResponsiveImagesJob;
 
 class MediaFilesTest extends TestCase
 {
@@ -168,6 +172,88 @@ class MediaFilesTest extends TestCase
         $this->assertNotNull(app(PendingFiles::class)->path($refused));
     }
 
+    public function test_a_collection_with_a_limit_keeps_the_files_of_the_form(): void
+    {
+        $article = $this->articleWithGallery();
+        [$first, $second] = $this->stored($article, 'gallery');
+
+        $this->put("/admin/filearticles/{$article->id}", ['title' => 'A', 'gallery' => [$this->pending('four.pdf'), $second, $first]])->assertSessionHasNoErrors();
+
+        $this->assertSame(['four.pdf', 'two.pdf', 'one.pdf'], $this->files($article, 'gallery'));
+    }
+
+    public function test_more_files_than_the_limit_of_the_collection_are_refused(): void
+    {
+        $article = $this->articleWithGallery();
+
+        $this->put("/admin/filearticles/{$article->id}", ['title' => 'B', 'gallery' => [...$this->stored($article, 'gallery'), $this->pending('four.pdf')]])
+            ->assertSessionHasErrors(['gallery' => 'Add at most 3 files.']);
+
+        $this->assertSame('A', $article->fresh()->title);
+        $this->assertSame(['one.pdf', 'two.pdf', 'three.pdf'], $this->files($article, 'gallery'));
+    }
+
+    public function test_a_refused_file_leaves_no_trace_in_collections_with_a_limit(): void
+    {
+        $article = $this->articleWithGallery();
+        $files = Storage::disk('public')->allFiles();
+
+        $this->put("/admin/filearticles/{$article->id}", [
+            'title' => 'B',
+            'cover' => $this->pending('new.png'),
+            'gallery' => [$this->stored($article, 'gallery')[2], $this->pending('four.pdf'), $this->pending('refused.txt')],
+        ])->assertSessionHasErrors('gallery');
+
+        $this->assertSame($files, Storage::disk('public')->allFiles());
+        $this->assertSame(['cover.png'], $this->files($article, 'cover'));
+    }
+
+    public function test_a_damaged_image_gives_a_validation_error(): void
+    {
+        $damaged = app(PendingFiles::class)->store(UploadedFile::fake()->createWithContent('damaged.png', "\x89PNG\r\n\x1a\n\0\0\0\rIHDRbroken"));
+
+        $this->post('/admin/filearticles', ['title' => 'A', 'converted' => $damaged])->assertSessionHasErrors('converted');
+
+        $this->assertDatabaseCount('file_articles', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_responsive_images_are_made_after_the_transaction(): void
+    {
+        Queue::fake();
+        $pushedDuringTransaction = null;
+        $this->app['events']->listen(TransactionCommitting::class, function () use (&$pushedDuringTransaction): void {
+            $pushedDuringTransaction ??= Queue::pushed(GenerateResponsiveImagesJob::class)->count();
+        });
+
+        $this->post('/admin/filearticles', ['title' => 'A', 'responsive' => $this->pending('a.png')])->assertSessionHasNoErrors();
+
+        $this->assertSame(0, $pushedDuringTransaction);
+        Queue::assertPushed(GenerateResponsiveImagesJob::class, 1);
+    }
+
+    public function test_a_nested_value_gives_a_validation_error(): void
+    {
+        $this->post('/admin/filearticles', ['title' => 'A', 'gallery' => [['x' => 'y']]])->assertSessionHasErrors('gallery');
+
+        $this->withOldInput(['_blueadmin_form' => '1', 'gallery' => [['x' => 'y']]]);
+        $this->assertStringNotContainsString('type="hidden"', $this->field($this->article(), '<x-ba-mediafile name="gallery" multiple />'));
+    }
+
+    public function test_an_upload_that_cannot_be_stored_fails(): void
+    {
+        $file = UploadedFile::fake()->createWithContent('a.txt', 'x');
+
+        $this->post(route('filepond.upload'), ['file' => new UploadedFile($file->getPathname(), 'a.'.str_repeat('x', 300), test: true)])->assertServerError();
+    }
+
+    public function test_no_path_is_accepted_when_the_upload_folder_is_missing(): void
+    {
+        Storage::disk('local')->put('secret.txt', 'secret');
+
+        $this->assertNull(app(PendingFiles::class)->path(Crypt::encryptString(Storage::disk('local')->path('secret.txt'))));
+    }
+
     public function test_temporary_files_are_removed_after_saving(): void
     {
         $this->post('/admin/filearticles', ['title' => 'A', 'attachments' => [$this->pending('a.pdf')]]);
@@ -245,6 +331,17 @@ class MediaFilesTest extends TestCase
         return $article->fresh();
     }
 
+    private function articleWithGallery(): FileArticle
+    {
+        $article = $this->article();
+
+        foreach (['one', 'two', 'three'] as $name) {
+            $article->addMediaFromString('%PDF-1.4 demo')->usingFileName("{$name}.pdf")->toMediaCollection('gallery');
+        }
+
+        return $article->fresh();
+    }
+
     private function pending(string $name): string
     {
         $file = str_ends_with($name, '.png')
@@ -277,6 +374,13 @@ class FileArticle extends Model implements HasMedia
     {
         $this->addMediaCollection('cover')->singleFile();
         $this->addMediaCollection('attachments')->acceptsMimeTypes(['application/pdf']);
+        $this->addMediaCollection('gallery')->onlyKeepLatest(3)->acceptsMimeTypes(['application/pdf']);
+        $this->addMediaCollection('responsive')->withResponsiveImages();
+    }
+
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->addMediaConversion('small')->performOnCollections('converted')->width(10)->nonQueued();
     }
 }
 
@@ -294,6 +398,9 @@ class FileArticleRequest extends FormRequest
             'title' => ['required'],
             'cover' => ['nullable', 'string'],
             'photo' => ['nullable', 'string'],
+            'converted' => ['nullable', 'string'],
+            'responsive' => ['nullable', 'string'],
+            'gallery' => ['nullable', 'array'],
             'attachments' => ['nullable', 'array'],
             'attachments.*' => ['nullable', 'string'],
         ];
@@ -306,7 +413,7 @@ class FileArticleConfig extends BlueAdminModel
 
     public $name_to_use = 'Articles';
 
-    public $filepond = ['cover', 'photo', 'attachments'];
+    public $filepond = ['cover', 'photo', 'attachments', 'gallery', 'converted', 'responsive'];
 }
 
 class FileArticleController extends AdminController
