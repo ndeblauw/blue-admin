@@ -438,6 +438,7 @@ File upload for `spatie/laravel-medialibrary`. The name is the media collection.
 - Add the name to `$filepond` in the config class, and a rule to the form request: `string` for one file, `array` with `multiple`.
 - The model needs `implements HasMedia` and `use InteractsWithMedia`, and the app the `media` table.
 - `accepted-file-types` is only checked in the browser. Enforce it on the model: `$this->addMediaCollection('image')->acceptsMimeTypes([...])`. A refused file gives a validation error on the field.
+- For a collection with a limit, such as `onlyKeepLatest(3)`, set the same number as `:max-files`. More files give a validation error.
 - A field with one file shows no upload area until that file is removed.
 - Schedule `blue-admin:prune-uploads` daily to remove uploads of forms that were never saved.
 

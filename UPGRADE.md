@@ -97,6 +97,7 @@ grep -rln '\$models' resources/views/admin
 
 - An empty field posts nothing. In 1.x it posted an empty value, so a `present` rule now fails.
 - The config keys `filepond_temporary_files_disk` and `filepond_temporary_files_path` had no effect in 1.x. They do now. Check that the disk is a local disk that is not public, and that the folder only holds uploads.
+- A media collection with a limit, such as `onlyKeepLatest(3)`, no longer deletes the oldest files when a form adds more. The form shows an error. Set the same number as `:max-files` on the field.
 - `accepted-file-types` now works. It takes MIME types and extensions. This check is only in the browser: use `acceptsMimeTypes()` on the media collection to enforce it.
 - Uploading needs a login. Set `upload_middleware` when your app uses upload fields on pages for guests, or needs other middleware first.
 - Remove your own Filepond scripts and styles if nothing else uses them.
@@ -107,7 +108,7 @@ Uploads of forms that were never saved stay on the disk. Remove them every day i
 Schedule::command('blue-admin:prune-uploads')->daily();
 ```
 
-The command removes everything older than 24 hours in the subfolders of the upload folder. Look at what is in there before you run it for the first time.
+The command removes files older than 24 hours, in subfolders with a name that an upload gets: 16 letters and digits, or a UUID. Use a folder that only holds uploads, and look at what is in there before you run it for the first time.
 
 ## 6. Rich text
 

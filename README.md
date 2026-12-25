@@ -175,6 +175,8 @@ public $filepond = ['photo', 'attachments'];
 'attachments.*' => ['string'],
 ```
 
+Do not forget these rules: without a rule for a field, saving the form deletes the files that are stored in it.
+
 The model needs `implements HasMedia` and the trait `InteractsWithMedia`. The accepted types are only checked in the browser: use `acceptsMimeTypes()` on the media collection to enforce them.
 
 Uploaded files wait on the disk and in the folder of `filepond_temporary_files_disk` and `filepond_temporary_files_path` until the form is saved. Use a local disk that is not public. Remove uploads that were never saved in `routes/console.php`:
